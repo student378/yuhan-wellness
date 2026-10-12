@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>천원의 아침밥 제작 과정</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 레이아웃: 16:9 무대(1280×720 고정 좌표, 화면 폭에 맞춰 축소) + 아래에 자막·장면 목록·강사 메모.
+   무대는 '아침 식판' 색(밝은 하늘색 바탕, 달걀노른자 강조)으로 고정하고, 바깥 페이지만 라이트/다크를 따른다. */
+:root{
+  --bg:#f2f4f8; --panel:#ffffff; --fg:#172033; --muted:#5a6479; --line:#dbe0ea;
+  --accent:#c77d00; --accent-soft:#fff2d6; --accent-fg:#1a1200; --focus:#2c56c9;
+  --display:'Do Hyeon','Noto Sans KR',system-ui,sans-serif;
+  --body:'Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  /* 무대 전용 색 (테마와 무관) */
+  --s-bg:#eaf0f7; --s-card:#ffffff; --s-ink:#18213a; --s-sub:#5b6680; --s-line:#d6dde9;
+  --yolk:#f0a30a; --yolk-deep:#b8790a; --yolk-soft:#fff0cc; --blue:#2c56c9; --blue-soft:#e2e9fb;
+  --green:#1b8a52; --green-soft:#dcf2e5; --red:#c53b3b; --red-soft:#fbe4e4; --code:#111827; --code-fg:#e5e9f2;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10141c; --panel:#181e2a; --fg:#e7eaf1; --muted:#9aa4b8; --line:#2a3242;
+    --accent:#f5b53a; --accent-soft:#2c2412; --accent-fg:#1a1200; --focus:#86a8ff; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10141c; --panel:#181e2a; --fg:#e7eaf1; --muted:#9aa4b8; --line:#2a3242;
+  --accent:#f5b53a; --accent-soft:#2c2412; --accent-fg:#1a1200; --focus:#86a8ff; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+.page{max-width:1120px;margin:0 auto;padding:24px 16px 64px;display:flex;flex-direction:column;gap:18px}
+.top h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,5vw,40px);line-height:1.2;margin:0;text-wrap:balance}
+.top p{margin:6px 0 0;color:var(--muted);max-width:68ch}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ---------- 플레이어 ---------- */
+.player{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.viewport{position:relative;width:100%;aspect-ratio:16/9;max-width:100%;overflow:hidden;background:var(--s-bg)}
+.stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:var(--s-bg);color:var(--s-ink);font-family:var(--body);overflow:hidden}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.cbtn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700;font-size:14px;min-height:36px}
+.cbtn.main{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);min-width:84px}
+.cbtn:hover{border-color:var(--accent)}
+.seek{flex:1 1 220px;min-width:0;height:28px;position:relative;cursor:pointer;display:flex;align-items:center}
+.seek-track{position:relative;width:100%;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.seek-fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--accent)}
+.seek-marks{position:absolute;inset:0;pointer-events:none}
+.seek-marks i{position:absolute;top:0;bottom:0;width:2px;background:var(--panel)}
+.time{font-family:var(--mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.speed{display:flex;gap:4px}
+.speed .cbtn{padding:6px 9px;font-weight:500}
+.speed .cbtn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+
+.caption{padding:14px 18px;border-top:1px solid var(--line);min-height:84px;display:flex;gap:14px;align-items:flex-start}
+.caption .who{flex:none;font-family:var(--display);font-size:15px;color:var(--accent);padding-top:2px;letter-spacing:.02em}
+.caption .txt{font-size:clamp(16px,2.2vw,19px);font-weight:500;min-width:0}
+
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px}
+@media (max-width:760px){.below{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.box h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0 0 8px}
+.chapters{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.chapters button{width:100%;text-align:left;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;background:none;border:1px solid transparent;border-radius:8px;padding:6px 8px;cursor:pointer}
+.chapters button:hover{border-color:var(--line)}
+.chapters button[aria-current="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.chapters .n{font-family:var(--mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.chapters .t{font-weight:700;font-size:15px}
+.chapters .d{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.note h3{font-size:17px;margin:0 0 6px}
+.note ul{margin:0;padding-left:20px}
+.note li{margin:4px 0}
+.note .q{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--accent-soft);font-size:15px}
+.note .q b{display:block;font-size:12px;letter-spacing:.06em;color:var(--accent)}
+.hint{font-size:14px;color:var(--muted);margin:0}
+kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--bg)}
+
+/* ---------- 무대 공통 ---------- */
+.scene{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+.scene.active{opacity:1;visibility:visible;transition:opacity .45s ease}
+.eyebrow{position:absolute;left:48px;top:30px;display:flex;align-items:center;gap:12px;font-family:var(--display);font-size:22px;color:var(--s-sub)}
+.eyebrow b{font-weight:400;background:var(--s-ink);color:#fff;border-radius:8px;padding:2px 12px;font-size:20px}
+.stitle{position:absolute;left:48px;top:64px;font-family:var(--display);font-size:44px;line-height:1.15;color:var(--s-ink)}
+.fx{opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s ease}
+.fx.on{opacity:1;transform:none}
+.pop{opacity:0;transform:scale(.85);transition:opacity .3s ease,transform .35s cubic-bezier(.3,1.6,.5,1)}
+.pop.on{opacity:1;transform:none}
+.card{background:var(--s-card);border:1px solid var(--s-line);border-radius:16px;box-shadow:0 6px 20px rgba(24,33,58,.07)}
+.cursor{position:absolute;left:0;top:0;width:34px;height:34px;pointer-events:none;z-index:50;opacity:0;transition:opacity .25s}
+.cursor.on{opacity:1}
+.cursor svg{width:34px;height:34px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+.cursor .ring{position:absolute;left:-14px;top:-14px;width:30px;height:30px;border-radius:50%;border:3px solid var(--yolk);opacity:0;transform:scale(.4)}
+.cursor.press .ring{animation:ring .45s ease-out}
+@keyframes ring{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
+.mono{font-family:var(--mono)}
+.stage *{font-variant-ligatures:none}
+.tab-num{font-variant-numeric:tabular-nums}
+
+/* 1 인트로 */
+#s-intro .bowl{position:absolute;left:820px;top:170px;width:380px;height:380px}
+#s-intro h2{position:absolute;left:80px;top:170px;margin:0;font-family:var(--display);font-weight:400;font-size:76px;line-height:1.12;color:var(--s-ink);width:760px}
+#s-intro h2 em{font-style:normal;color:var(--yolk-deep)}
+#s-intro .sub{position:absolute;left:84px;top:356px;font-size:24px;color:var(--s-sub);width:700px}
+#s-intro .flow{position:absolute;left:80px;top:470px;display:flex;align-items:center;gap:10px}
+#s-intro .flow span.st{font-family:var(--display);font-size:24px;background:var(--s-card);border:2px solid var(--s-line);border-radius:12px;padding:8px 16px}
+#s-intro .flow span.st.on{border-color:var(--yolk);background:var(--yolk-soft)}
+#s-intro .flow .ar{color:var(--s-sub);font-size:22px}
+#s-intro .who{position:absolute;left:84px;top:600px;font-size:18px;color:var(--s-sub)}
+.steam{transform-origin:center bottom;animation:steam 2.6s ease-in-out infinite}
+.steam:nth-child(2){animation-delay:.5s}.steam:nth-child(3){animation-delay:1s}
+@keyframes steam{0%,100%{opacity:.25;transform:translateY(0) scaleY(.9)}50%{opacity:.8;transform:translateY(-10px) scaleY(1.05)}}
+
+/* 2 프롬프트 */
+#s-prompt .chat{position:absolute;left:48px;top:140px;width:740px;height:540px;display:flex;flex-direction:column;overflow:hidden}
+.chat-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--s-line);font-weight:700}
+.chat-h .dot{width:12px;height:12px;border-radius:50%;background:var(--yolk)}
+.chat-h small{margin-left:auto;font-weight:400;color:var(--s-sub)}
+.msgs{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:16px 18px;overflow:hidden;min-height:0}
+.bub{max-width:88%;padding:12px 16px;border-radius:16px;font-size:17px;line-height:1.55;white-space:pre-wrap}
+.bub.me{align-self:flex-end;background:var(--blue-soft);border-bottom-right-radius:4px}
+.bub.ai{align-self:flex-start;background:#f4f6fa;border:1px solid var(--s-line);border-bottom-left-radius:4px}
+.dots{display:inline-flex;gap:5px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--s-sub);animation:dot 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,100%{opacity:.25}50%{opacity:1}}
+.inbox{margin:0 14px 14px;border:2px solid var(--s-line);border-radius:14px;padding:12px 56px 12px 14px;min-height:56px;font-size:16px;line-height:1.55;white-space:pre-wrap;position:relative;color:var(--s-ink)}
+.inbox.focus{border-color:var(--blue)}
+.inbox .ph{color:#9aa3b5}
+.inbox .send{position:absolute;right:10px;bottom:10px;width:36px;height:36px;border-radius:10px;background:var(--s-line);display:grid;place-items:center;color:#fff;font-weight:900}
+.inbox.ready .send{background:var(--yolk)}
+.caret{display:inline-block;width:2px;height:1.1em;background:var(--blue);vertical-align:-3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#s-prompt .steps{position:absolute;left:820px;top:140px;width:412px;display:flex;flex-direction:column;gap:10px}
+.pstep{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--s-card);border:2px solid var(--s-line);transition:border-color .3s,background .3s,transform .3s}
+.pstep .k{font-family:var(--display);font-size:20px;text-align:center;border-radius:10px;background:var(--s-bg);padding:4px 0}
+.pstep .v b{display:block;font-size:18px}
+.pstep .v span{font-size:14px;color:var(--s-sub)}
+.pstep.hl{border-color:var(--yolk);background:var(--yolk-soft);transform:translateX(-6px)}
+.pstep.done .k{background:var(--green-soft);color:var(--green)}
+.tip{border-radius:14px;padding:12px 16px;font-size:16px;background:var(--s-ink);color:#fff}
+.tip b{color:var(--yolk)}
+
+/* 3 코드 생성 */
+#s-build .tree{position:absolute;left:48px;top:140px;width:290px;padding:16px;display:flex;flex-direction:column;gap:10px}
+#s-build .tree h4{margin:0 0 4px;font-size:15px;color:var(--s-sub);font-weight:700}
+.file{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:2px solid var(--s-line);font-family:var(--mono);font-size:15px;transition:border-color .3s,background .3s}
+.file .ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.file .ok{margin-left:auto;color:var(--green);font-family:var(--body);font-weight:700;font-size:14px;opacity:0;transition:opacity .3s}
+.file.done .ok{opacity:1}
+.file.hl{border-color:var(--yolk);background:var(--yolk-soft)}
+.file .role{display:block;font-family:var(--body);font-size:13px;color:var(--s-sub)}
+#s-build .editor{position:absolute;left:360px;top:140px;width:872px;height:330px;background:var(--code);color:var(--code-fg);border-radius:16px;overflow:hidden}
+.ed-tabs{display:flex;gap:2px;background:#0b101b;padding:8px 10px 0}
+.ed-tabs span{font-family:var(--mono);font-size:13px;padding:6px 12px;border-radius:8px 8px 0 0;color:#8b95aa}
+.ed-tabs span.on{background:var(--code);color:#fff}
+.ed-body{padding:14px 18px;font-family:var(--mono);font-size:16px;line-height:1.6;white-space:pre;color:var(--code-fg)}
+.ed-body .c{color:#7f8aa3}.ed-body .s{color:#f5c26b}.ed-body .k{color:#8fb4ff}
+#s-build .term{position:absolute;left:360px;top:486px;width:872px;height:200px;background:#0b101b;color:#cfd6e4;border-radius:16px;padding:14px 18px;font-family:var(--mono);font-size:15px;line-height:1.65;overflow:hidden}
+.term .ln{opacity:0;transition:opacity .2s}.term .ln.on{opacity:1}
+.term .g{color:#6fd48c}.term .y{color:#f5c26b}.term .d{color:#7f8aa3}
+#s-build .callout{position:absolute;left:48px;top:470px;width:290px}
+
+/* 4 배포 */
+#s-deploy .nodes{position:absolute;left:48px;right:48px;top:150px;height:330px}
+.node{position:absolute;top:0;width:250px;padding:16px;display:flex;flex-direction:column;gap:8px;transition:border-color .3s,box-shadow .3s,transform .3s}
+.node h4{margin:0;font-family:var(--display);font-weight:400;font-size:24px}
+.node .r{font-size:14px;color:var(--s-sub);margin-top:-6px}
+.node.hl{border-color:var(--yolk);box-shadow:0 0 0 4px var(--yolk-soft),0 8px 24px rgba(24,33,58,.12);transform:translateY(-4px)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;border-radius:8px;padding:4px 10px;background:var(--s-bg);border:1px solid var(--s-line)}
+.chip.mono{font-family:var(--mono);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.lock{font-size:14px;border-radius:10px;padding:8px 10px;background:var(--red-soft);color:var(--red);font-weight:700}
+.urlchip{font-family:var(--mono);font-size:12.5px;border-radius:8px;padding:6px 8px;background:var(--green-soft);color:var(--green);word-break:break-all}
+.wire{position:absolute;height:6px;border-radius:3px;background:var(--s-line);overflow:hidden}
+.wire i{position:absolute;inset:0;background:repeating-linear-gradient(90deg,var(--yolk) 0 14px,transparent 14px 28px);opacity:0;transition:opacity .4s}
+.wire.on i{opacity:1;animation:flow .8s linear infinite}
+@keyframes flow{to{background-position:28px 0}}
+.wlabel{position:absolute;font-size:13px;color:var(--s-sub);text-align:center;width:120px}
+#s-deploy .isteps{position:absolute;left:48px;right:48px;top:520px;display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.istep{padding:12px;border-radius:14px;border:2px solid var(--s-line);background:var(--s-card);transition:border-color .3s,background .3s}
+.istep .k{font-family:var(--mono);font-size:13px;color:var(--s-sub)}
+.istep b{display:block;font-size:16px;line-height:1.35;margin-top:2px}
+.istep.hl{border-color:var(--yolk);background:var(--yolk-soft)}
+.istep.done{border-color:var(--green)}
+.istep.done .k{color:var(--green)}
+
+/* 5 학생 화면 (휴대폰) */
+.phone{position:absolute;left:120px;top:82px;width:350px;height:620px;border-radius:42px;background:#0e1424;padding:12px;box-shadow:0 18px 40px rgba(24,33,58,.25)}
+.screen{position:relative;width:100%;height:100%;border-radius:32px;overflow:hidden;background:#f5f6f9}
+.sbar{position:absolute;top:0;left:0;right:0;height:30px;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:700;background:rgba(245,246,249,.92)}
+.scroller{position:absolute;left:0;right:0;top:30px;will-change:transform}
+.ap-h{background:linear-gradient(160deg,#f6b63a,#f08f0a);color:#1f1300;padding:16px 18px 18px}
+.ap-h small{font-size:10px;letter-spacing:.14em;font-weight:700;opacity:.8}
+.ap-h h5{margin:2px 0 0;font-size:22px;font-weight:900}
+.ap-h p{margin:2px 0 0;font-size:12px}
+.ap-stat{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-bottom:1px solid #e3e7ef;text-align:center;padding:8px 0}
+.ap-stat div{font-size:11px;color:#6b7489}
+.ap-stat b{display:block;font-size:18px;color:var(--s-ink)}
+.ap-stat .low b{color:var(--red)}
+.ap-card{background:#fff;margin:10px 10px 0;border-radius:14px;padding:12px;border:1px solid #e3e7ef}
+.ap-card h6{margin:0 0 8px;font-size:14px}
+.fld{margin-bottom:8px}
+.fld label{display:block;font-size:11px;color:#6b7489;margin-bottom:2px}
+.fld .box{border:1.5px solid #d5dbe6;border-radius:9px;padding:7px 10px;font-size:14px;min-height:36px;display:flex;align-items:center;justify-content:space-between;background:#fff;transition:border-color .2s;border-radius:9px}
+.fld .box.ph{color:#9aa3b5}
+.fld .box.act{border-color:var(--blue)}
+.fld .box.ok{border-color:var(--green)}
+.dtabs{display:flex;gap:6px;margin-bottom:8px}
+.dtabs span{flex:1;text-align:center;font-size:12px;border-radius:9px;padding:6px 0;background:#eef1f6;color:#6b7489}
+.dtabs span.today{background:var(--yolk);color:#1f1300;font-weight:700}
+.menu{font-size:13px;line-height:1.7}
+.menu small{color:#6b7489}
+.kv{display:grid;grid-template-columns:70px 1fr;font-size:12.5px;row-gap:2px}
+.kv dt{color:#6b7489}.kv dd{margin:0;font-weight:700}
+.radios{display:flex;gap:6px;margin-top:8px}
+.radio{flex:1;display:flex;align-items:center;gap:6px;border:1.5px solid #d5dbe6;border-radius:9px;padding:7px 8px;font-size:13px;transition:border-color .2s,background .2s}
+.radio i{width:14px;height:14px;border-radius:50%;border:2px solid #9aa3b5;flex:none;transition:border .2s}
+.radio.on{border-color:var(--blue);background:var(--blue-soft)}
+.radio.on i{border:4px solid var(--blue)}
+.ptable{font-size:11px;width:100%;border-collapse:collapse}
+.ptable th,.ptable td{border:1px solid #e3e7ef;padding:3px 5px;text-align:left}
+.ptable th{background:#f4f6fa;width:60px;font-weight:700}
+.gobtn{margin:12px 10px 18px;border-radius:12px;background:var(--s-ink);color:#fff;text-align:center;padding:13px;font-weight:900;font-size:15px;transition:transform .15s,background .2s}
+.gobtn.press{transform:scale(.96);background:#2a3557}
+.modal{position:absolute;inset:0;z-index:5;background:rgba(14,20,36,.45);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .3s}
+.modal.on{opacity:1;visibility:visible}
+.mcard{width:290px;background:#fff;border-radius:18px;padding:16px;transform:translateY(20px);transition:transform .35s}
+.modal.on .mcard{transform:none}
+.mcard h6{margin:0;font-size:18px;text-align:center;color:var(--green)}
+.mcard .no{text-align:center;font-family:var(--mono);font-size:13px;color:#6b7489;margin:2px 0 10px}
+.mcard .kv{grid-template-columns:72px 1fr;font-size:13px;row-gap:4px}
+.mcard .acct{margin-top:10px;border-radius:10px;background:var(--yolk-soft);padding:8px 10px;font-size:12.5px}
+.spinner{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(245,246,249,.8);font-size:14px;font-weight:700;opacity:0;visibility:hidden;transition:opacity .2s}
+.spinner.on{opacity:1;visibility:visible}
+.spinner i{width:30px;height:30px;border-radius:50%;border:4px solid #d5dbe6;border-top-color:var(--yolk);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#s-student .notes{position:absolute;left:540px;top:110px;width:690px;display:flex;flex-direction:column;gap:12px}
+.cnote{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;padding:14px 18px;border-radius:16px;background:var(--s-card);border:2px solid var(--s-line);transition:border-color .3s,opacity .4s,transform .4s;opacity:0;transform:translateX(20px)}
+.cnote.on{opacity:.55;transform:none}
+.cnote.on.hl{opacity:1;border-color:var(--yolk)}
+.cnote .ic{width:44px;height:44px;border-radius:12px;background:var(--yolk-soft);display:grid;place-items:center;font-family:var(--display);font-size:22px;color:var(--yolk-deep)}
+.cnote b{display:block;font-size:20px;line-height:1.35}
+.cnote span{font-size:15px;color:var(--s-sub)}
+
+/* 6 데이터 흐름 */
+#s-flow .lane{position:absolute;left:48px;right:48px;top:170px;height:420px}
+.fphone{position:absolute;left:0;top:90px;width:170px;padding:16px;text-align:center}
+.fphone .big{font-family:var(--display);font-size:40px}
+.fserver{position:absolute;left:300px;top:0;width:400px;padding:18px}
+.fserver h4,.fsheet h4{margin:0 0 10px;font-family:var(--display);font-weight:400;font-size:24px}
+.chk{display:flex;align-items:center;gap:10px;font-size:17px;padding:7px 0;border-bottom:1px dashed var(--s-line)}
+.chk:last-child{border-bottom:none}
+.chk i{width:26px;height:26px;border-radius:50%;border:2px solid var(--s-line);flex:none;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:14px;color:#fff;transition:background .25s,border-color .25s}
+.chk.on i{background:var(--green);border-color:var(--green)}
+.chk small{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--s-sub)}
+.fsheet{position:absolute;left:770px;top:20px;width:414px;padding:16px}
+.sheet{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.sheet th{background:#e8f3ec;font-weight:700;color:#24563b}
+.sheet th,.sheet td{border:1px solid #d3dfd7;padding:5px 6px;white-space:nowrap}
+.sheet tr.new td{background:#fff6d9;transition:background .6s}
+.sheet tr.new{opacity:0;transform:translateY(-8px);transition:opacity .4s,transform .4s}
+.sheet tr.new.on{opacity:1;transform:none}
+.sheet tr.new.on.settled td{background:#fff}
+.packet{position:absolute;top:150px;left:0;z-index:4;padding:8px 12px;border-radius:10px;background:var(--s-ink);color:#fff;font-family:var(--mono);font-size:13px;white-space:nowrap;opacity:0;transition:opacity .2s}
+.packet.on{opacity:1}
+.packet.back{background:var(--green)}
+.ftrack{position:absolute;height:4px;background:var(--s-line);border-radius:2px;top:168px}
+#s-flow .sheettabs{display:flex;gap:4px;margin-top:8px}
+#s-flow .sheettabs span{font-size:12px;padding:3px 8px;border-radius:6px 6px 0 0;background:#eef1f6;color:var(--s-sub)}
+#s-flow .sheettabs span.on{background:#e8f3ec;color:#24563b;font-weight:700}
+
+/* 7 관리자 */
+.browser{position:absolute;left:48px;top:106px;width:1184px;height:590px;background:#fff;border-radius:16px;border:1px solid var(--s-line);overflow:hidden;box-shadow:0 10px 30px rgba(24,33,58,.12)}
+.bbar{height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#eef1f6;border-bottom:1px solid var(--s-line)}
+.bbar i{width:11px;height:11px;border-radius:50%;background:#cfd5e1}
+.bbar .url{margin-left:12px;flex:1;max-width:520px;background:#fff;border-radius:8px;padding:3px 12px;font-family:var(--mono);font-size:12.5px;color:var(--s-sub)}
+.adm{position:absolute;top:40px;left:0;right:0;bottom:0}
+.adm-h{display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--s-ink);color:#fff}
+.adm-h b{font-size:17px}
+.adm-h span{margin-left:auto;font-size:13px;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:3px 10px}
+.adm-tabs{display:flex;gap:4px;padding:8px 14px;border-bottom:1px solid var(--s-line);overflow:hidden;white-space:nowrap}
+.adm-tabs span{font-size:13.5px;padding:5px 10px;border-radius:8px;color:var(--s-sub)}
+.adm-tabs span.on{background:var(--blue-soft);color:var(--blue);font-weight:700}
+.adm-body{padding:12px 18px;display:flex;flex-direction:column;gap:10px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi{border:1px solid var(--s-line);border-radius:12px;padding:8px 14px}
+.kpi small{font-size:13px;color:var(--s-sub)}
+.kpi b{display:block;font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi.ok b{color:var(--green)}
+.kpi.bump{animation:bump .5s}
+@keyframes bump{40%{background:var(--yolk-soft)}}
+.prog{height:10px;border-radius:99px;background:#eef1f6;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--green);border-radius:99px}
+.lt{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
+.lt th{font-size:13px;color:var(--s-sub);text-align:left;font-weight:700;border-bottom:2px solid var(--s-line);padding:6px 8px}
+.lt td{padding:7px 8px;border-bottom:1px solid #eef1f6;white-space:nowrap}
+.lt tr.newrow td{background:var(--yolk-soft)}
+.lt tr.newrow{opacity:0}
+.lt tr.newrow.on{opacity:1;transition:opacity .4s}
+.tag{font-size:12px;border-radius:6px;padding:1px 7px;background:#eef1f6}
+.tag.new{background:var(--yolk);color:#1f1300;font-weight:700;margin-left:6px}
+.cb{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;border:2px solid #b7c0d1;color:#fff;font-weight:900;font-size:14px;transition:background .2s,border-color .2s}
+.cb.on{background:var(--green);border-color:var(--green)}
+.tools{display:flex;gap:8px;align-items:center}
+.tbtn{font-size:13px;border:1px solid var(--s-line);border-radius:8px;padding:4px 10px;background:#fff;transition:background .2s}
+.tbtn.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue);font-weight:700}
+.tbtn.press{background:var(--green-soft);border-color:var(--green)}
+.tools .sp{margin-left:auto}
+.login{position:absolute;top:40px;left:0;right:0;bottom:0;z-index:6;background:#f5f6f9;display:flex;align-items:center;justify-content:center;transition:opacity .4s,visibility 0s linear .4s}
+.login.off{opacity:0;visibility:hidden}
+.lcard{width:380px;padding:26px;display:flex;flex-direction:column;gap:12px}
+.lcard h5{margin:0;font-size:22px}
+.lcard p{margin:0;font-size:14px;color:var(--s-sub)}
+.lcard .pw{border:2px solid var(--s-line);border-radius:10px;padding:10px 12px;font-size:20px;letter-spacing:6px;min-height:48px}
+.lcard .pw.act{border-color:var(--blue)}
+.lcard .btn{border-radius:10px;background:var(--s-ink);color:#fff;text-align:center;padding:11px;font-weight:700;transition:transform .15s}
+.lcard .btn.press{transform:scale(.96)}
+.toast{position:absolute;right:24px;bottom:24px;z-index:7;background:var(--s-ink);color:#fff;border-radius:12px;padding:10px 16px;font-size:15px;opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s}
+.toast.on{opacity:1;transform:none}
+.toast b{color:#8ee0a9}
+.sync{position:absolute;right:30px;top:118px;font-size:12.5px;color:var(--s-sub);display:flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--green);animation:dot 1.2s infinite}
+
+/* 8 통계 */
+.statgrid{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:auto 1fr 1fr;gap:10px;padding:10px 16px 14px;height:calc(100% - 46px)}
+.statgrid .kpis{grid-column:1/-1}
+.panel{border:1px solid var(--s-line);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;min-height:0}
+.panel h6{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between}
+.panel h6 small{font-weight:400;color:var(--s-sub)}
+.bars{flex:1;position:relative;display:flex;align-items:flex-end;gap:10px;padding:0 0 20px 30px;min-height:0}
+.bars .grid{position:absolute;left:30px;right:0;border-top:1px dashed #dfe4ee;font-size:11px;color:var(--s-sub)}
+.bars .grid span{position:absolute;left:-30px;top:-8px;width:24px;text-align:right;font-variant-numeric:tabular-nums}
+.bars .b{flex:1;position:relative;height:100%;display:flex;align-items:flex-end}
+.bars .b i{display:block;width:100%;background:var(--blue);border-radius:4px 4px 0 0}
+.bars .b.last i{background:var(--yolk)}
+.bars .b em{position:absolute;bottom:-19px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;color:var(--s-sub);white-space:nowrap}
+.bars .b u{position:absolute;left:50%;transform:translateX(-50%);text-decoration:none;font-size:11px;font-weight:700;white-space:nowrap}
+.donutwrap{flex:1;display:flex;align-items:center;gap:20px}
+.donut{width:120px;height:120px;border-radius:50%;position:relative;flex:none}
+.donut::after{content:"";position:absolute;inset:26px;border-radius:50%;background:#fff}
+.legend{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.legend div{display:flex;align-items:center;gap:8px}
+.legend i{width:12px;height:12px;border-radius:3px;flex:none}
+.legend b{font-variant-numeric:tabular-nums}
+.hbars{display:flex;flex-direction:column;gap:3px;justify-content:center;flex:1}
+.hbar{display:grid;grid-template-columns:130px 1fr 40px;gap:8px;align-items:center;font-size:13px;line-height:1.4}
+.hbar .t{height:14px;border-radius:4px;background:#eef1f6;overflow:hidden}
+.hbar .t i{display:block;height:100%;background:var(--green);border-radius:4px}
+.hbar b{font-variant-numeric:tabular-nums;text-align:right}
+.exports{position:absolute;right:30px;top:58px;display:flex;gap:8px}
+
+/* 9 정리 */
+#s-recap .list{position:absolute;left:80px;top:170px;width:820px;display:flex;flex-direction:column;gap:14px}
+.rc{display:grid;grid-template-columns:56px 1fr;gap:18px;align-items:center}
+.rc .k{width:56px;height:56px;border-radius:16px;background:var(--s-ink);color:var(--yolk);display:grid;place-items:center;font-family:var(--display);font-size:28px}
+.rc b{display:block;font-size:25px;line-height:1.3}
+.rc span{font-size:17px;color:var(--s-sub)}
+#s-recap .end{position:absolute;left:940px;top:200px;width:290px;padding:24px;text-align:center}
+#s-recap .end .bowl{width:180px;height:180px;margin:0 auto}
+#s-recap .end b{display:block;font-family:var(--display);font-weight:400;font-size:30px;line-height:1.2;margin-top:8px}
+#s-recap .end span{font-size:15px;color:var(--s-sub)}
+
+@media (prefers-reduced-motion: reduce){
+  .steam,.dots i,.wire.on i,.spinner i,.sync i,.caret{animation:none}
+  .scene,.fx,.pop,.cnote{transition-duration:.01s}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <h1>천원의 아침밥, AI와 함께 만드는 과정</h1>
+    <p>프롬프트를 쓰는 순간부터 학생 신청, 관리자 승인, 통계 확인까지 약 2분 40초 동안 차례로 보여 줍니다. AI로 HTML을 처음 만들어 보는 분을 위한 교육용 화면이며, 화면 속 이름·학번·숫자는 모두 예시입니다.</p>
+  </header>
+
+  <section class="player" aria-label="모션그래픽 재생기">
+    <div class="viewport" id="viewport">
+      <div class="stage" id="stage" aria-hidden="true">
+
+        <!-- 1. 인트로 -->
+        <div class="scene" id="s-intro">
+          <div class="eyebrow"><b>교육용</b>AI로 웹 화면 만들기 첫걸음</div>
+          <h2 class="fx on" data-at="0"><em>천원의 아침밥</em><br>신청 시스템 만들기</h2>
+          <div class="sub fx on" data-at="0">코드를 몰라도 괜찮아요. AI에게 정확히 부탁하는 방법부터 실제로 쓰는 화면까지 따라가 봅니다.</div>
+          <div class="flow">
+            <span class="st pop" data-at="2">프롬프트</span><span class="ar pop" data-at="2.4">→</span>
+            <span class="st pop" data-at="2.8">코드</span><span class="ar pop" data-at="3.2">→</span>
+            <span class="st pop" data-at="3.6">배포</span><span class="ar pop" data-at="4">→</span>
+            <span class="st pop" data-at="4.4">신청</span><span class="ar pop" data-at="4.8">→</span>
+            <span class="st pop" data-at="5.2">승인</span><span class="ar pop" data-at="5.6">→</span>
+            <span class="st pop" data-at="6">통계</span>
+          </div>
+          <div class="who fx" data-at="6.8">준비물: 구글 계정 · GitHub 계정 · Claude &nbsp;|&nbsp; 비용: 0원</div>
+          <svg class="bowl" viewBox="0 0 200 200" role="img" aria-label="김이 나는 밥그릇">
+            <path class="steam" d="M78 70 C70 56 86 48 78 30" fill="none" stroke="#9aa6bd" stroke-width="5" stroke-linecap="round"/>
+            <path class="steam" d="M100 66 C92 50 108 42 100 22" fill="none" stroke="#9aa6bd" stroke-width="5" stroke-linecap="round"/>
+            <path class="steam" d="M122 70 C114 56 130 48 122 30" fill="none" stroke="#9aa6bd" stroke-width="5" stroke-linecap="round"/>
+            <ellipse cx="100" cy="98" rx="74" ry="18" fill="#ffffff" stroke="#d6dde9" stroke-width="3"/>
+            <path d="M26 98 Q30 168 100 170 Q170 168 174 98 Z" fill="#f0a30a"/>
+            <path d="M40 120 Q100 132 160 120" fill="none" stroke="#b8790a" stroke-width="4" stroke-linecap="round"/>
+            <rect x="76" y="168" width="48" height="12" rx="4" fill="#b8790a"/>
+            <text x="100" y="152" text-anchor="middle" font-family="Do Hyeon, sans-serif" font-size="26" fill="#1f1300">1,000원</text>
+          </svg>
+        </div>
+
+        <!-- 2. 프롬프트 -->
+        <div class="scene" id="s-prompt">
+          <div class="eyebrow"><b>STEP 1</b>프롬프트 작성</div>
+          <div class="chat card fx on" data-at="0">
+            <div class="chat-h"><span class="dot"></span>Claude<small>새 대화</small></div>
+            <div class="msgs">
+              <div class="bub me" id="p-me" hidden></div>
+              <div class="bub ai" id="p-wait" hidden><span class="dots"><i></i><i></i><i></i></span></div>
+              <div class="bub ai" id="p-ai" hidden></div>
+            </div>
+            <div class="inbox" id="p-in"><span class="ph" id="p-ph">무엇을 만들까요?</span><span id="p-typed"></span><span class="caret" id="p-caret" hidden></span><span class="send">↑</span></div>
+          </div>
+          <div class="steps">
+            <div class="pstep" data-hl="1-14.5" data-done="9.4"><span class="k">공통</span><span class="v"><b>공통 안내</b><span>역할 · 꼭 지킬 원칙 · 파일 3개 구성</span></span></div>
+            <div class="pstep" data-hl="14.5-16.5" data-done="16.5"><span class="k">1단계</span><span class="v"><b>서버 만들기</b><span>gas/Code.gs · 구글 시트를 DB로</span></span></div>
+            <div class="pstep" data-hl="16.5-18.5" data-done="18.5"><span class="k">2단계</span><span class="v"><b>학생 신청 화면</b><span>index.html · 휴대폰 우선</span></span></div>
+            <div class="pstep" data-hl="18.5-20.5" data-done="20.5"><span class="k">3단계</span><span class="v"><b>관리자 화면</b><span>admin/index.html · 승인과 통계</span></span></div>
+            <div class="pstep" data-hl="20.5-23" data-done="23"><span class="k">4단계</span><span class="v"><b>전체 점검과 설명서</b><span>테스트 결과표 · 초보자용 순서</span></span></div>
+            <div class="tip fx" data-at="5"><b>◯◯ 빈칸</b>(학교명, 학번 자릿수, 학과 목록)은 붙여넣기 전에 우리 학교 값으로 바꿔요.</div>
+          </div>
+        </div>
+
+        <!-- 3. 코드 생성 -->
+        <div class="scene" id="s-build">
+          <div class="eyebrow"><b>STEP 2</b>AI가 코드를 만들고 직접 테스트</div>
+          <div class="tree card">
+            <h4>만들어지는 파일 3개</h4>
+            <div class="file" data-hl="0.5-6" data-done="6"><span class="ic" style="background:#1b8a52">GS</span><span>gas/Code.gs<span class="role">서버 · 검사 · 저장</span></span><span class="ok">✓</span></div>
+            <div class="file" data-hl="6-11" data-done="11"><span class="ic" style="background:#f0a30a">HTML</span><span>index.html<span class="role">학생 신청 화면</span></span><span class="ok">✓</span></div>
+            <div class="file" data-hl="11-16" data-done="16"><span class="ic" style="background:#2c56c9">HTML</span><span>admin/index.html<span class="role">관리자 화면</span></span><span class="ok">✓</span></div>
+          </div>
+          <div class="callout tip fx" data-at="16.5">단계마다 끝에 <b>“직접 테스트해서 결과를 알려 줘”</b>를 붙여요. 테스트하지 않은 걸 됐다고 말하지 않게 하는 장치예요.</div>
+          <div class="editor">
+            <div class="ed-tabs"><span id="b-t0">gas/Code.gs</span><span id="b-t1">index.html</span><span id="b-t2">admin/index.html</span></div>
+            <div class="ed-body" id="b-code"></div>
+          </div>
+          <div class="term" id="b-term">
+            <div class="ln d" data-at="16">$ node test/server.test.js   <span class="d"># 가짜 구글 시트로 검증</span></div>
+            <div class="ln" data-at="16.6"><span class="g">✓</span> 토큰 없이 목록 요청 → unauthorized</div>
+            <div class="ln" data-at="17.1"><span class="g">✓</span> 같은 학번 재신청 → duplicate</div>
+            <div class="ln" data-at="17.6"><span class="g">✓</span> 신청 시간(08:25~10:30) 밖 → invalid</div>
+            <div class="ln" data-at="18.1"><span class="g">✓</span> 150명 순차 신청 → 접수번호 중복 없음</div>
+            <div class="ln" data-at="18.8"><span class="y">결과</span> 통과 5 · 실패 0 <span class="d">(실제 구글 시트에서는 따로 확인 필요)</span></div>
+          </div>
+        </div>
+
+        <!-- 4. 배포 -->
+        <div class="scene" id="s-deploy">
+          <div class="eyebrow"><b>STEP 3</b>올려서 주소 만들기 (서버 1개 + 화면 2개)</div>
+          <div class="nodes">
+            <div class="node card" id="d-dev" style="left:0;width:200px">
+              <h4>사용자</h4><span class="r">휴대폰·PC 브라우저</span>
+              <div class="chips"><span class="chip">학생 휴대폰</span><span class="chip">관리자 PC</span></div>
+            </div>
+            <div class="node card" id="d-pages" style="left:300px">
+              <h4>GitHub Pages</h4><span class="r">화면 파일을 올려 두는 곳</span>
+              <div class="chips"><span class="chip mono">index.html</span><span class="chip mono">admin/index.html</span></div>
+              <div class="chip mono fx" data-at="11.2">CONFIG.GAS_URL = '…/exec'</div>
+            </div>
+            <div class="node card" id="d-gas" style="left:620px">
+              <h4>Apps Script</h4><span class="r">검사하고 저장하는 서버</span>
+              <div class="chips"><span class="chip mono">Code.gs</span></div>
+              <div class="lock fx" data-at="6.6">🔒 ADMIN_PW는 스크립트 속성에만</div>
+              <div class="urlchip fx" data-at="8.8">script.google.com/macros/s/…/exec</div>
+            </div>
+            <div class="node card" id="d-sheet" style="left:930px;width:254px">
+              <h4>구글 스프레드시트</h4><span class="r">데이터가 쌓이는 곳(DB)</span>
+              <div class="chips"><span class="chip">신청목록</span><span class="chip">식단</span><span class="chip">설정</span><span class="chip">승인현황</span></div>
+            </div>
+            <div class="wire" id="w1" style="left:204px;top:70px;width:92px"><i></i></div>
+            <div class="wire" id="w2" style="left:554px;top:70px;width:62px"><i></i></div>
+            <div class="wire" id="w3" style="left:874px;top:70px;width:52px"><i></i></div>
+            <div class="wlabel" style="left:190px;top:84px">화면 열기</div>
+            <div class="wlabel" style="left:525px;top:84px">신청·조회</div>
+            <div class="wlabel" style="left:840px;top:84px">읽기·쓰기</div>
+          </div>
+          <div class="isteps">
+            <div class="istep" data-hl="0.6-2.6" data-done="2.6"><span class="k">01</span><b>스프레드시트 만들기</b></div>
+            <div class="istep" data-hl="2.6-4.8" data-done="4.8"><span class="k">02</span><b>Code.gs 붙여넣기</b></div>
+            <div class="istep" data-hl="4.8-7" data-done="7"><span class="k">03</span><b>관리자 비밀번호 등록</b></div>
+            <div class="istep" data-hl="7-9.6" data-done="9.6"><span class="k">04</span><b>웹 앱 배포 → 주소 복사</b></div>
+            <div class="istep" data-hl="9.6-12" data-done="12"><span class="k">05</span><b>CONFIG에 주소 넣기</b></div>
+            <div class="istep" data-hl="12-14" data-done="14"><span class="k">06</span><b>GitHub에 올리기</b></div>
+          </div>
+        </div>
+
+        <!-- 5. 학생 신청 -->
+        <div class="scene" id="s-student">
+          <div class="eyebrow"><b>STEP 4</b>학생 신청 화면</div>
+          <div class="phone">
+            <div class="screen">
+              <div class="sbar"><span>08:41</span><span>LTE ▮▮▮</span></div>
+              <div class="scroller" id="st-scroll">
+                <div class="ap-h"><small>OO UNIVERSITY</small><h5>🍱 천원의 아침밥</h5><p>학생 신청 · OO대학교 학생복지팀</p></div>
+                <div class="ap-stat"><div>판매수량<b>120</b></div><div>신청<b id="st-sold">86</b></div><div class="low">잔여<b id="st-remain">34</b></div></div>
+                <div class="ap-card">
+                  <h6>신청자 정보</h6>
+                  <div class="fld"><label>학과</label><div class="box ph" id="f-dept">학과를 선택하세요 ▾</div></div>
+                  <div class="fld"><label>학년</label><div class="box ph" id="f-grade">학년 선택 ▾</div></div>
+                  <div class="fld"><label>학번 (숫자 10자리)</label><div class="box ph mono" id="f-sid">예: 2025123456</div></div>
+                  <div class="fld"><label>성명</label><div class="box ph" id="f-name">이름</div></div>
+                </div>
+                <div class="ap-card">
+                  <h6>날짜 · 메뉴</h6>
+                  <div class="dtabs"><span>10.12(월) 🔒</span><span class="today" id="f-today">10.13(화) 오늘</span><span>10.14(수) 🔒</span></div>
+                  <div class="menu">소고기미역국 · 계란말이 · 배추김치<br>흰쌀밥 · 바나나우유 <small>(빙그레)</small></div>
+                </div>
+                <div class="ap-card">
+                  <h6>계좌 안내</h6>
+                  <dl class="kv"><dt>이체 금액</dt><dd>1,000원</dd><dt>은행</dt><dd>OO은행</dd><dt>계좌번호</dt><dd class="mono">123-456-789012</dd><dt>예금주</dt><dd>OO대학교</dd></dl>
+                  <div class="radios"><div class="radio" id="f-pay1"><i></i>계좌이체</div><div class="radio" id="f-pay2"><i></i>현금지급</div></div>
+                </div>
+                <div class="ap-card">
+                  <h6>개인정보 수집·이용 동의</h6>
+                  <table class="ptable"><tr><th>목적</th><td>아침밥 신청 확인·정산</td></tr><tr><th>항목</th><td>학과, 학년, 학번, 성명</td></tr><tr><th>보유기간</th><td>사업 종료 후 파기</td></tr></table>
+                  <div class="radios"><div class="radio" id="f-agree"><i></i>동의함</div><div class="radio"><i></i>동의하지 않음</div></div>
+                </div>
+                <div class="gobtn" id="f-go">🍱 천원의 아침밥 신청하기</div>
+              </div>
+              <div class="spinner" id="st-spin"><i></i>접수 중…</div>
+              <div class="modal" id="st-modal">
+                <div class="mcard">
+                  <h6>✓ 신청 완료</h6>
+                  <div class="no">접수번호 BF20261013-0087</div>
+                  <dl class="kv"><dt>이용일</dt><dd>2026-10-13 (화)</dd><dt>학과/학년</dt><dd>컴퓨터공학과 / 2학년</dd><dt>학번</dt><dd class="mono">2025123456</dd><dt>성명</dt><dd>김하늘</dd><dt>신청시간</dt><dd class="mono">08:41:07</dd><dt>결제</dt><dd>계좌이체</dd></dl>
+                  <div class="acct">OO은행 <span class="mono">123-456-789012</span> 로 1,000원을 보내 주세요.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="notes">
+            <div class="cnote" data-at="1.4" data-hl="1.4-4"><span class="ic">1</span><span><b>학과·학년은 고르기만</b><span>목록은 파일 맨 위 CONFIG 한 곳에서 읽어 와요.</span></span></div>
+            <div class="cnote" data-at="4" data-hl="4-8.2"><span class="ic">2</span><span><b>학번은 숫자 10자리만</b><span>화면에서 한 번, 서버에서 한 번 더 검사해요.</span></span></div>
+            <div class="cnote" data-at="8.2" data-hl="8.2-12.6"><span class="ic">3</span><span><b>오늘 날짜만 신청 가능</b><span>다른 날은 🔒 메뉴 미리보기만 돼요.</span></span></div>
+            <div class="cnote" data-at="12.6" data-hl="12.6-16.4"><span class="ic">4</span><span><b>송금 방법과 개인정보 동의</b><span>동의는 기본 선택이 없고, ‘동의하지 않음’이면 신청이 막혀요.</span></span></div>
+            <div class="cnote" data-at="16.4"  data-hl="16.4-99"><span class="ic">5</span><span><b>신청 시간은 서버 시계 기준</b><span>학생 휴대폰 시계를 바꿔도 소용없어요.</span></span></div>
+          </div>
+        </div>
+
+        <!-- 6. 데이터 흐름 -->
+        <div class="scene" id="s-flow">
+          <div class="eyebrow"><b>STEP 5</b>신청 버튼을 누르면 생기는 일</div>
+          <div class="lane">
+            <div class="ftrack" style="left:170px;width:130px"></div>
+            <div class="ftrack" style="left:700px;width:70px"></div>
+            <div class="fphone card"><div class="big">📱</div><b>학생 휴대폰</b><br><span style="font-size:14px;color:var(--s-sub)">신청하기 탭</span></div>
+            <div class="fserver card">
+              <h4>Apps Script 서버의 검사</h4>
+              <div class="chk" data-at="3"><i>✓</i>오늘 날짜인가<small>2026-10-13</small></div>
+              <div class="chk" data-at="3.6"><i>✓</i>신청 시간 안인가<small>08:25~10:30</small></div>
+              <div class="chk" data-at="4.2"><i>✓</i>학번 형식이 맞는가<small>숫자 10자리</small></div>
+              <div class="chk" data-at="4.8"><i>✓</i>오늘 이미 신청했는가<small>중복 아님</small></div>
+              <div class="chk" data-at="5.4"><i>✓</i>개인정보 동의<small>agree=Y</small></div>
+              <div class="chk" data-at="6"><i>✓</i>동시 신청은 줄 세우기<small>LockService</small></div>
+            </div>
+            <div class="fsheet card">
+              <h4>구글 시트에 한 줄 추가</h4>
+              <table class="sheet">
+                <tr><th>접수번호</th><th>학번</th><th>성명</th><th>신청시간</th></tr>
+                <tr><td>…-0084</td><td>2025207731</td><td>최유나</td><td>08:39:58</td></tr>
+                <tr><td>…-0085</td><td>2023115462</td><td>박지민</td><td>08:40:31</td></tr>
+                <tr><td>…-0086</td><td>2024310987</td><td>이서준</td><td>08:40:52</td></tr>
+                <tr class="new" id="fl-row"><td>…-0087</td><td>2025123456</td><td>김하늘</td><td>08:41:07</td></tr>
+              </table>
+              <div class="sheettabs"><span class="on">신청목록</span><span>식단</span><span>설정</span><span>승인현황</span></div>
+            </div>
+            <div class="packet" id="fl-pk">action=save · 2025123456</div>
+            <div class="packet back" id="fl-back">status: ok · 08:41:07</div>
+          </div>
+        </div>
+
+        <!-- 7. 관리자 -->
+        <div class="scene" id="s-admin">
+          <div class="eyebrow"><b>STEP 6</b>관리자 화면에서 현장 승인</div>
+          <div class="browser">
+            <div class="bbar"><i></i><i></i><i></i><span class="url">ooschool.github.io/breakfast/admin/</span></div>
+            <div class="adm">
+              <div class="adm-h"><b>천원의 아침밥 관리자</b><span>로그아웃</span></div>
+              <div class="adm-tabs"><span class="on">📡 실시간 현황</span><span>📋 운영현황</span><span>📊 통계</span><span>📅 요일별</span><span>🏫 학과별</span><span>📚 학년별</span><span>⏰ 시간대</span><span>📝 서명부</span><span>📋 점검표</span><span>👤 학생별</span><span>🗒️ 목록</span><span>⚙️ 설정</span></div>
+              <div class="adm-body">
+                <div class="kpis">
+                  <div class="kpi"><small>수량</small><b>120</b></div>
+                  <div class="kpi" id="a-k-sold"><small>신청</small><b id="a-sold">86</b></div>
+                  <div class="kpi ok" id="a-k-ok"><small>승인(현장 확인)</small><b id="a-ok">58</b></div>
+                  <div class="kpi"><small>잔여</small><b id="a-rem">34</b></div>
+                </div>
+                <div class="prog"><i id="a-prog"></i></div>
+                <div class="tools"><span class="tbtn on">최신순</span><span class="tbtn">신청순</span><span class="sp"></span><span class="tbtn" id="a-all">전체 승인</span><span class="tbtn">전체 취소</span><span class="tbtn">판매 종료</span></div>
+                <table class="lt">
+                  <thead><tr><th>번호</th><th>학과</th><th>학번</th><th>성명</th><th>신청시간</th><th>결제</th><th>현장확인</th></tr></thead>
+                  <tbody id="a-rows">
+                    <tr class="newrow" id="a-new"><td>87</td><td>컴퓨터공학과</td><td>2025123456</td><td>김하늘<span class="tag new">NEW</span></td><td>08:41:07</td><td><span class="tag">이체</span></td><td><span class="cb" id="a-cb0">✓</span></td></tr>
+                    <tr><td>86</td><td>간호학과</td><td>2024310987</td><td>이서준</td><td>08:40:52</td><td><span class="tag">현금</span></td><td><span class="cb" id="a-cb1">✓</span></td></tr>
+                    <tr><td>85</td><td>경영학과</td><td>2023115462</td><td>박지민</td><td>08:40:31</td><td><span class="tag">이체</span></td><td><span class="cb" id="a-cb2">✓</span></td></tr>
+                    <tr><td>84</td><td>유아교육과</td><td>2025207731</td><td>최유나</td><td>08:39:58</td><td><span class="tag">이체</span></td><td><span class="cb on">✓</span></td></tr>
+                    <tr><td>83</td><td>사회복지학과</td><td>2024118820</td><td>정민호</td><td>08:39:40</td><td><span class="tag">이체</span></td><td><span class="cb on">✓</span></td></tr>
+                    <tr><td>82</td><td>간호학과</td><td>2025301145</td><td>한소율</td><td>08:39:12</td><td><span class="tag">현금</span></td><td><span class="cb on">✓</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="sync fx" data-at="5.5"><i></i>5초마다 자동 갱신</div>
+            </div>
+            <div class="login" id="a-login">
+              <div class="lcard card">
+                <h5>관리자 로그인</h5>
+                <p>비밀번호는 서버에서만 확인해요. 화면 파일에는 없어요.</p>
+                <div class="pw" id="a-pw"></div>
+                <div class="btn" id="a-btn">로그인</div>
+              </div>
+            </div>
+            <div class="toast" id="a-toast">로그인 성공 · <b>토큰 6시간 유지</b></div>
+          </div>
+        </div>
+
+        <!-- 8. 통계 -->
+        <div class="scene" id="s-stats">
+          <div class="eyebrow"><b>STEP 7</b>쌓인 데이터로 통계 보기</div>
+          <div class="exports"><span class="chip pop" data-at="12">📝 서명부 엑셀</span><span class="chip pop" data-at="12.5">📋 점검표 엑셀</span><span class="chip pop" data-at="13">🗒️ 목록 CSV</span></div>
+          <div class="browser">
+            <div class="bbar"><i></i><i></i><i></i><span class="url">ooschool.github.io/breakfast/admin/  ·  📊 통계</span></div>
+            <div class="adm">
+              <div class="adm-tabs"><span>📡 실시간 현황</span><span>📋 운영현황</span><span class="on">📊 통계</span><span>📅 요일별</span><span>🏫 학과별</span><span>📚 학년별</span><span>⏰ 시간대</span><span>📝 서명부</span><span>📋 점검표</span><span>👤 학생별</span><span>🗒️ 목록</span><span>⚙️ 설정</span></div>
+              <div class="statgrid">
+                <div class="kpis">
+                  <div class="kpi"><small>누적 신청</small><b id="k1">0</b></div>
+                  <div class="kpi"><small>운영일</small><b id="k2">0</b></div>
+                  <div class="kpi"><small>하루 평균</small><b id="k3">0</b></div>
+                  <div class="kpi ok"><small>승인율</small><b id="k4">0%</b></div>
+                </div>
+                <div class="panel"><h6>최근 10일 신청 인원 <small>명</small></h6><div class="bars" id="c-day"></div></div>
+                <div class="panel"><h6>결제 방법 <small>누적 1,284건</small></h6>
+                  <div class="donutwrap"><div class="donut" id="c-donut"></div>
+                    <div class="legend"><div><i style="background:var(--blue)"></i>계좌이체 <b>1,002건 (78%)</b></div><div><i style="background:var(--yolk)"></i>현금지급 <b>282건 (22%)</b></div></div>
+                  </div>
+                </div>
+                <div class="panel"><h6>학과별 상위 5 <small>명</small></h6><div class="hbars" id="c-dept"></div></div>
+                <div class="panel"><h6>신청 시각 분포 <small>15분 단위 · 명</small></h6><div class="bars" id="c-hour"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 9. 정리 -->
+        <div class="scene" id="s-recap">
+          <div class="eyebrow"><b>정리</b>AI에게 일을 맡길 때 기억할 다섯 가지</div>
+          <div class="list">
+            <div class="rc fx" data-at="0.6"><span class="k">1</span><span><b>한 번에 말고 단계별로 요청</b><span>공통 안내 → 서버 → 학생 화면 → 관리자 화면 → 점검</span></span></div>
+            <div class="rc fx" data-at="2.2"><span class="k">2</span><span><b>빈칸(◯◯)은 우리 학교 값으로 먼저</b><span>학교명 · 학과 목록 · 학번 자릿수 · 계좌</span></span></div>
+            <div class="rc fx" data-at="3.8"><span class="k">3</span><span><b>“직접 테스트해서 결과를 알려 줘”</b><span>통과·실패 개수와 확인 못 한 부분까지 받기</span></span></div>
+            <div class="rc fx" data-at="5.4"><span class="k">4</span><span><b>비밀번호·개인정보는 화면 파일에 넣지 않기</b><span>비밀번호는 스크립트 속성, 검사는 서버에서 한 번 더</span></span></div>
+            <div class="rc fx" data-at="7"><span class="k">5</span><span><b>똑같이 필요하면 파일 복사, 바꿀 땐 프롬프트</b><span>같은 프롬프트라도 결과 코드는 매번 조금씩 달라요</span></span></div>
+          </div>
+          <div class="end card pop" data-at="8.6">
+            <svg class="bowl" viewBox="0 0 200 200" aria-hidden="true">
+              <path class="steam" d="M78 70 C70 56 86 48 78 30" fill="none" stroke="#9aa6bd" stroke-width="5" stroke-linecap="round"/>
+              <path class="steam" d="M100 66 C92 50 108 42 100 22" fill="none" stroke="#9aa6bd" stroke-width="5" stroke-linecap="round"/>
+              <path class="steam" d="M122 70 C114 56 130 48 122 30" fill="none" stroke="#9aa6bd" stroke-width="5" stroke-linecap="round"/>
+              <ellipse cx="100" cy="98" rx="74" ry="18" fill="#ffffff" stroke="#d6dde9" stroke-width="3"/>
+              <path d="M26 98 Q30 168 100 170 Q170 168 174 98 Z" fill="#f0a30a"/>
+              <rect x="76" y="168" width="48" height="12" rx="4" fill="#b8790a"/>
+            </svg>
+            <b>내일 아침 8시 25분,<br>신청이 열립니다</b>
+            <span>구축 매뉴얼과 프롬프트 모음으로 직접 시작해 보세요.</span>
+          </div>
+        </div>
+
+        <div class="cursor" id="cursor"><span class="ring"></span><svg viewBox="0 0 24 24"><path d="M4 2 L4 19 L8.5 15 L11.5 22 L14.5 20.7 L11.6 14 L18 14 Z" fill="#ffffff" stroke="#18213a" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="cbtn" id="prev" type="button" aria-label="이전 장면">◀︎</button>
+      <button class="cbtn main" id="play" type="button">⏸ 일시정지</button>
+      <button class="cbtn" id="next" type="button" aria-label="다음 장면">▶︎</button>
+      <div class="seek" id="seek" role="slider" tabindex="0" aria-label="재생 위치" aria-valuemin="0">
+        <div class="seek-track"><div class="seek-fill" id="seekfill"></div><div class="seek-marks" id="marks"></div></div>
+      </div>
+      <span class="time" id="time">0:00 / 0:00</span>
+      <div class="speed" role="group" aria-label="재생 속도">
+        <button class="cbtn" type="button" data-sp="0.75" aria-pressed="false">0.75×</button>
+        <button class="cbtn" type="button" data-sp="1" aria-pressed="true">1×</button>
+        <button class="cbtn" type="button" data-sp="1.5" aria-pressed="false">1.5×</button>
+      </div>
+      <button class="cbtn" id="fs" type="button">전체 화면</button>
+    </div>
+    <div class="caption" aria-live="polite"><span class="who" id="capwho">자막</span><span class="txt" id="cap"></span></div>
+  </section>
+
+  <div class="below">
+    <section class="box">
+      <h2>장면 목록</h2>
+      <ol class="chapters" id="chapters"></ol>
+    </section>
+    <section class="box note">
+      <h2>강사 메모</h2>
+      <div id="note"></div>
+      <p class="hint" style="margin-top:12px">단축키: <kbd>Space</kbd> 재생/정지 · <kbd>←</kbd> <kbd>→</kbd> 장면 이동. 화면 녹화 프로그램으로 녹화하면 그대로 강의 영상으로 쓸 수 있어요.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), viewport = $('viewport'), cursor = $('cursor');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const prog = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+  const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const tog = (el, c, on) => el && el.classList.toggle(c, !!on);
+  const setT = (el, s) => { if (el && el.textContent !== s) el.textContent = s; };
+  const typed = (txt, t, t0, cps) => txt.slice(0, Math.max(0, Math.floor((t - t0) * cps)));
+  const num = n => Math.round(n).toLocaleString('ko-KR');
+  let S = 1;
+
+  /* ---------- 장면 3: 코드 조각 ---------- */
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const CODES = [
+`<span class="k">const</span> CFG = { STUDENT_ID_LEN: 10, MAX_PER_DAY: 1000 };
+
+<span class="k">function</span> doGet(e) {
+  <span class="k">const</span> a = e.parameter.action || <span class="s">'getAll'</span>;
+  <span class="k">if</span> (a === <span class="s">'save'</span>) <span class="k">return</span> out(save(e.parameter));
+  <span class="c">// 목록·승인은 로그인 토큰이 있어야만</span>
+  <span class="k">if</span> (!validToken(e.parameter.token))
+    <span class="k">return</span> out({ status: <span class="s">'unauthorized'</span> });
+}`,
+`<span class="k">const</span> CONFIG = {
+  GAS_URL: <span class="s">'https://script.google.com/…/exec'</span>,
+  UNIV_NAME: <span class="s">'OO대학교'</span>,
+  GRADES: [<span class="s">'1학년'</span>, <span class="s">'2학년'</span>, <span class="s">'3학년'</span>],
+  STUDENT_ID_LEN: 10,
+  DEPTS: [<span class="s">'간호학과'</span>, <span class="s">'경영학과'</span>, <span class="s">'컴퓨터공학과'</span>],
+};
+<span class="c">// 학교마다 다른 값은 여기 한 곳에만</span>`,
+`&lt;script src=<span class="s">"…/chart.js@4.4.0"</span>&gt;&lt;/script&gt;
+
+setInterval(() =&gt; getLive(selDate), 5000);  <span class="c">// 5초 갱신</span>
+
+<span class="k">function</span> toggleApprove(sid, on) {
+  render();                 <span class="c">// 화면에 먼저 반영</span>
+  api(<span class="s">'setApproval'</span>, { date, sid, on })
+    .catch(() =&gt; undo(sid)); <span class="c">// 실패하면 되돌리기</span>
+}`];
+  // 태그를 건너뛰며 '보이는 글자' 수만큼 잘라 낸다
+  function sliceHTML(html, n) {
+    let out = '', vis = 0, i = 0;
+    while (i < html.length && vis < n) {
+      if (html[i] === '<') { const j = html.indexOf('>', i); out += html.slice(i, j + 1); i = j + 1; continue; }
+      if (html[i] === '&') { const j = html.indexOf(';', i); out += html.slice(i, j + 1); i = j + 1; vis++; continue; }
+      out += html[i++]; vis++;
+    }
+    // 열린 span 닫기
+    const open = (out.match(/<span/g) || []).length - (out.match(/<\/span>/g) || []).length;
+    return out + '</span>'.repeat(Math.max(0, open));
+  }
+
+  /* ---------- 장면 8: 차트 만들기 ---------- */
+  const DAYS = [['9.29',78],['9.30',92],['10.1',85],['10.2',88],['10.5',101],['10.6',74],['10.7',86],['10.8',90],['10.12',95],['10.13',87]];
+  const HOURS = [['08:30',182],['08:45',311],['09:00',264],['09:15',198],['09:30',141],['09:45',92],['10:00',61],['10:15',35]];
+  const DEPTS = [['컴퓨터공학과',212],['간호학과',188],['경영학과',154],['유아교육과',131],['사회복지학과',117]];
+  function buildBars(el, data, max, ticks, last) {
+    el.innerHTML = ticks.map(v => `<div class="grid" style="bottom:calc(20px + (100% - 20px) * ${v / max})"><span>${v}</span></div>`).join('') +
+      data.map((d, i) => `<div class="b${last && i === data.length - 1 ? ' last' : ''}"><i></i><u></u><em>${d[0]}</em></div>`).join('');
+  }
+  buildBars($('c-day'), DAYS, 120, [0, 40, 80, 120], true);
+  buildBars($('c-hour'), HOURS, 320, [0, 160, 320], false);
+  $('c-dept').innerHTML = DEPTS.map(d => `<div class="hbar"><span>${d[0]}</span><span class="t"><i></i></span><b>0</b></div>`).join('');
+  function drawBars(el, data, max, t, t0) {
+    el.querySelectorAll('.b').forEach((b, i) => {
+      const p = ease(prog(t, t0 + i * .12, t0 + i * .12 + .9));
+      const h = data[i][1] * p, pct = h / max * 100;
+      b.firstChild.style.height = pct + '%';
+      const u = b.children[1]; u.style.bottom = `calc(${pct}% + 2px)`; setT(u, p > .95 ? String(data[i][1]) : '');
+    });
+  }
+
+  /* ---------- 장면 정의 ---------- */
+  const PROMPT = '너는 대학 행정 직원을 돕는 웹 개발자야. 나는 개발 경험이 거의 없는 비전공자야.\n"천원의 아침밥" 학생 신청 시스템을 만들 거야. 구성은 3개 파일이야.\n· 관리자 비밀번호를 HTML에 절대 쓰지 마.\n· 학교마다 다른 값은 CONFIG 하나에 모아 줘.';
+  const AI = '좋아요. 파일 3개로 나눠 만들게요.\n① gas/Code.gs  ② index.html  ③ admin/index.html\n먼저 1단계 서버부터 시작할까요?';
+
+  const scenes = [
+    { id: 's-intro', name: '시작하기', dur: 9,
+      caps: [[0, '천원의 아침밥 신청 시스템을 AI와 함께 만드는 과정을 처음부터 끝까지 따라가 봅니다.'], [2, '흐름은 여섯 단계예요. 프롬프트를 쓰고, 코드를 받고, 올리고, 학생이 신청하고, 관리자가 승인하고, 통계를 봅니다.'], [6.8, '필요한 건 구글 계정, GitHub 계정, 그리고 Claude뿐이에요. 별도 서버 비용은 들지 않습니다.']],
+      note: { h: '이 영상의 목표', li: ['AI에게 웹 화면을 “부탁하는 법”이 핵심이라는 점을 먼저 짚어 주세요.', '완성품은 파일 3개(서버 1, 화면 2)라는 그림을 머릿속에 남깁니다.'], q: '여러분 부서 업무 중 종이 신청서를 쓰는 일이 있나요?' } },
+    { id: 's-prompt', name: '프롬프트 작성', dur: 23,
+      caps: [[0, '먼저 AI에게 역할과 원칙을 알려 주는 ‘공통 안내’를 붙여넣어요.'], [4.5, '나는 비전공자라고 밝히고, 비밀번호를 화면 파일에 쓰지 말라는 원칙도 처음부터 못 박아 둡니다.'], [10, 'AI는 파일 3개로 나눠 만들겠다고 답합니다. 이제 1단계부터 하나씩 요청하면 돼요.'], [14.5, '서버, 학생 화면, 관리자 화면, 마지막 점검까지. 한 번에 다 요청하면 중간이 빠지기 쉬워서 네 번에 나눕니다.']],
+      cursor: [], note: { h: '프롬프트는 “명세서”', li: ['역할(너는 ~야), 내 수준(비전공자), 꼭 지킬 원칙을 먼저 줍니다.', '단계를 나누면 AI가 빠뜨린 부분을 바로 확인할 수 있어요.', '◯◯ 빈칸을 미리 채워야 학교에 맞는 결과가 나옵니다.'], q: '“알아서 잘 만들어 줘”라고만 하면 어떤 문제가 생길까요?' },
+      tick(t) {
+        const me = $('p-me'), wait = $('p-wait'), ai = $('p-ai'), inbox = $('p-in');
+        const typing = t >= 1 && t < 9.3;
+        const txt = t < 9.3 ? typed(PROMPT, t, 1.2, 24) : '';
+        setT($('p-typed'), txt);
+        $('p-ph').hidden = txt.length > 0 || typing;
+        $('p-caret').hidden = !typing;
+        tog(inbox, 'focus', typing); tog(inbox, 'ready', typing && txt.length > 20);
+        me.hidden = t < 9.3; setT(me, PROMPT);
+        wait.hidden = !(t >= 10 && t < 11.4);
+        ai.hidden = t < 11.4; setT(ai, typed(AI, t, 11.4, 30) || ' ');
+      } },
+    { id: 's-build', name: 'AI가 코드 만들기', dur: 21,
+      caps: [[0, 'AI가 단계마다 파일을 하나씩 만들어 줍니다. 첫 번째는 신청을 검사하고 저장하는 서버 Code.gs예요.'], [6, '두 번째는 학생이 휴대폰으로 여는 index.html. 학교마다 다른 값은 맨 위 CONFIG 한 곳에 모읍니다.'], [11, '세 번째는 관리자 화면. 5초마다 새 신청을 불러오고, 승인 체크는 화면에 먼저 반영해요.'], [16, '그리고 꼭, 직접 테스트를 돌려 결과를 보여 달라고 요청합니다. 확인하지 못한 부분도 함께 적어 달라고 해요.']],
+      note: { h: '코드를 다 읽을 필요는 없어요', li: ['파일 이름과 역할(서버 / 학생 / 관리자)만 구분하면 충분합니다.', '테스트 결과의 “통과·실패 개수”와 “실제 환경에서 확인 필요” 항목을 꼭 읽게 하세요.'], q: 'AI가 “테스트했습니다”라고만 하면 무엇을 더 물어봐야 할까요?' },
+      tick(t) {
+        const idx = t < 6 ? 0 : t < 11 ? 1 : 2, t0 = [0.6, 6.2, 11.2][idx];
+        [0, 1, 2].forEach(i => tog($('b-t' + i), 'on', i === idx));
+        const html = CODES[idx], visLen = html.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, 'x').length;
+        const n = Math.floor(prog(t, t0, t0 + 4.4) * visLen);
+        const el = $('b-code'), s = sliceHTML(html, n);
+        if (el._s !== s) { el.innerHTML = s; el._s = s; }
+      } },
+    { id: 's-deploy', name: '올리고 연결하기', dur: 16,
+      caps: [[0, '이제 받은 파일을 인터넷에 올립니다. 구글 시트를 하나 만들고, 확장 프로그램 메뉴의 Apps Script에 Code.gs를 붙여넣어요.'], [4.8, '관리자 비밀번호는 코드가 아니라 ‘스크립트 속성’ ADMIN_PW에만 저장합니다.'], [7, '웹 앱으로 배포하면 /exec로 끝나는 서버 주소가 생겨요. 이 주소를 화면 파일의 CONFIG에 붙여넣습니다.'], [12, '화면 파일 두 개를 GitHub에 올리면 학생과 관리자가 열 수 있는 주소가 완성됩니다.']],
+      note: { h: '어디에 무엇이 있나', li: ['화면(GitHub Pages) ↔ 서버(Apps Script) ↔ 데이터(구글 시트) 세 칸만 기억하면 돼요.', '코드를 고친 뒤에는 ‘새 배포’ 대신 배포 관리 → 수정 → 새 버전을 고르게 하세요. 그래야 주소가 바뀌지 않습니다.'], q: '비밀번호를 HTML에 쓰면 누가 볼 수 있을까요?' },
+      tick(t) {
+        const map = [['d-sheet', .6, 2.6], ['d-gas', 2.6, 9.6], ['d-pages', 9.6, 14], ['d-dev', 12, 14]];
+        map.forEach(([id, a, b]) => tog($(id), 'hl', t >= a && t < b));
+        ['w1', 'w2', 'w3'].forEach(id => tog($(id), 'on', t >= 14));
+      } },
+    { id: 's-student', name: '학생이 신청하기', dur: 24,
+      caps: [[0, '학생은 휴대폰으로 주소를 열어 신청합니다. 실제 화면처럼 하나씩 입력해 볼게요.'], [4, '학번은 숫자 10자리만 받아요. 같은 검사를 서버에서 한 번 더 하기 때문에 화면을 고쳐도 우회할 수 없어요.'], [8.2, '오늘 날짜만 신청할 수 있고, 다른 날은 메뉴만 미리 볼 수 있어요.'], [12.6, '송금 방법을 고르고 개인정보 수집·이용에 동의합니다. 동의하지 않으면 신청이 막혀요.'], [16.4, '신청하기를 누르면 접수번호와 서버 기준 신청시간이 나옵니다. 계좌이체면 계좌 정보도 함께 보여 줘요.']],
+      cursor: [[1.4, 'f-dept'], [2.8, 'f-grade'], [4.1, 'f-sid'], [6.4, 'f-name'], [9.6, 'f-today'], [13.2, 'f-pay1'], [14.8, 'f-agree'], [16.2, 'f-go'], [19.5, 'f-go']],
+      clicks: [1.6, 3, 4.2, 6.5, 9.8, 13.4, 15, 16.4],
+      note: { h: '학생 화면에서 볼 곳', li: ['입력 칸 아래 안내 문구는 모두 CONFIG 값에서 나옵니다.', '화면 검사는 편의용이고 최종 판단은 서버가 한다는 점을 강조해 주세요.', '개인정보 동의 문구(목적·항목·보유기간·거부 권리)는 법적으로 꼭 있어야 해요.'], q: '학생이 신청을 두 번 누르면 어떻게 될까요?' },
+      tick(t) {
+        const f = (id, at, val, ph) => { const el = $(id); const on = t >= at; setT(el, on ? val : ph); tog(el, 'ph', !on); tog(el, 'ok', on); };
+        f('f-dept', 2, '컴퓨터공학과 ▾', '학과를 선택하세요 ▾');
+        f('f-grade', 3.3, '2학년 ▾', '학년 선택 ▾');
+        const sid = typed('2025123456', t, 4.4, 6), nm = typed('김하늘', t, 6.7, 4);
+        const sEl = $('f-sid'); setT(sEl, sid || '예: 2025123456'); tog(sEl, 'ph', !sid); tog(sEl, 'act', t >= 4.2 && t < 6.4); tog(sEl, 'ok', sid.length === 10 && t >= 6.4);
+        const nEl = $('f-name'); setT(nEl, nm || '이름'); tog(nEl, 'ph', !nm); tog(nEl, 'act', t >= 6.5 && t < 8); tog(nEl, 'ok', t >= 8);
+        tog($('f-pay1'), 'on', t >= 13.4); tog($('f-agree'), 'on', t >= 15);
+        tog($('f-go'), 'press', t >= 16.4 && t < 16.7);
+        const y = -300 * ease(prog(t, 8, 9)) - 340 * ease(prog(t, 11.4, 12.6));
+        $('st-scroll').style.transform = `translateY(${y}px)`;
+        tog($('st-spin'), 'on', t >= 16.6 && t < 17.6);
+        tog($('st-modal'), 'on', t >= 17.6);
+        setT($('st-sold'), t >= 17.6 ? '87' : '86'); setT($('st-remain'), t >= 17.6 ? '33' : '34');
+      } },
+    { id: 's-flow', name: '서버가 검사하고 저장', dur: 11,
+      caps: [[0, '신청하기를 누르는 순간, 신청 정보가 Apps Script 서버로 갑니다.'], [3, '서버는 날짜, 신청 시간, 학번 형식, 중복, 동의 여부를 차례로 검사해요. 여러 명이 동시에 눌러도 한 명씩 줄을 세웁니다.'], [7, '통과하면 구글 시트 ‘신청목록’에 한 줄이 추가되고, 학생 휴대폰에 완료 응답이 돌아갑니다.']],
+      note: { h: '왜 서버에서 또 검사할까', li: ['화면의 검사는 브라우저 도구로 쉽게 끌 수 있어요.', '서버 검사 덕분에 시간 밖 신청·중복 신청·동의 없는 신청이 저장되지 않습니다.', '시트의 날짜·시간 칸은 ‘일반 텍스트’로 저장해야 1899-12-30 같은 이상한 값이 안 생겨요.'], q: '구글 시트가 데이터베이스 역할을 한다는 게 무슨 뜻일까요?' },
+      tick(t) {
+        const pk = $('fl-pk'), bk = $('fl-back');
+        const p1 = ease(prog(t, .6, 2.4)), p3 = ease(prog(t, 6.2, 6.9));
+        tog(pk, 'on', (t >= .6 && t < 2.6) || (t >= 6.2 && t < 7));
+        pk.style.transform = `translateX(${t < 6 ? 120 + p1 * 220 : 560 + p3 * 200}px)`;
+        tog($('fl-row'), 'on', t >= 6.9); tog($('fl-row'), 'settled', t >= 9.5);
+        const p2 = ease(prog(t, 7.4, 9.4)); tog(bk, 'on', t >= 7.4 && t < 10.6);
+        bk.style.transform = `translateX(${700 - p2 * 640}px) translateY(270px)`;
+      } },
+    { id: 's-admin', name: '관리자가 승인하기', dur: 24,
+      caps: [[0, '관리자는 admin 주소로 들어가 비밀번호를 입력해요. 비밀번호는 서버에서만 확인하고, 로그인 열쇠(토큰)만 받아 옵니다.'], [5, '실시간 현황 탭은 5초마다 새로 고쳐져요. 방금 신청한 김하늘 학생이 맨 위에 바로 나타납니다.'], [10.6, '학생이 식권을 받으러 오면 현장확인을 체크합니다. 체크는 즉시 화면에 보이고 서버에도 저장돼요.'], [15, '배식이 끝나면 전체 승인을 눌러 한 번에 처리할 수도 있어요. PC와 휴대폰 어디서 체크해도 5초 안에 같아집니다.']],
+      cursor: [[1, 'a-pw'], [3.4, 'a-btn'], [11.3, 'a-cb0'], [15.6, 'a-all'], [22, 'a-all']],
+      clicks: [1.2, 3.6, 11.6, 15.9],
+      note: { h: '관리자 화면의 핵심', li: ['로그인 전에는 아무 데이터도 불러오지 않습니다.', '승인한 날짜는 통계·서명부에 ‘승인한 사람만’ 집계돼요.', '판매 종료 버튼으로 수량이 끝났을 때 신청을 바로 막을 수 있어요.'], q: '현장 승인 체크가 없다면 정산할 때 어떤 일이 생길까요?' },
+      tick(t) {
+        const pwn = Math.floor(clamp((t - 1.4) * 5, 0, 10));
+        setT($('a-pw'), '●'.repeat(pwn)); tog($('a-pw'), 'act', t >= 1.2 && t < 3.6);
+        tog($('a-btn'), 'press', t >= 3.6 && t < 3.9);
+        tog($('a-login'), 'off', t >= 4.2);
+        tog($('a-toast'), 'on', t >= 4.4 && t < 7.4);
+        const isNew = t >= 8;
+        tog($('a-new'), 'on', isNew);
+        $('a-new').style.display = isNew ? '' : 'none';
+        setT($('a-sold'), isNew ? '87' : '86'); setT($('a-rem'), isNew ? '33' : '34');
+        tog($('a-k-sold'), 'bump', t >= 8 && t < 8.6);
+        let ok = 58;
+        if (t >= 11.6) ok = 59;
+        const pa = prog(t, 15.9, 17.9);
+        if (t >= 15.9) ok = Math.round(59 + (87 - 59) * pa);
+        setT($('a-ok'), String(ok)); tog($('a-k-ok'), 'bump', (t >= 11.6 && t < 12.2) || (t >= 15.9 && t < 16.5));
+        tog($('a-cb0'), 'on', t >= 11.6);
+        tog($('a-cb1'), 'on', t >= 16.2); tog($('a-cb2'), 'on', t >= 16.5);
+        tog($('a-all'), 'press', t >= 15.9 && t < 16.4);
+        $('a-prog').style.width = (ok / 120 * 100) + '%';
+      } },
+    { id: 's-stats', name: '통계 확인하기', dur: 16,
+      caps: [[0, '데이터가 쌓이면 통계 탭이 자동으로 정리해 줍니다. 엑셀을 따로 만들 필요가 없어요.'], [3, '날짜별 인원, 결제 방법 비율, 학과별 이용, 몇 시에 많이 오는지까지 한눈에 볼 수 있어요.'], [11.5, '정산과 보고에 쓰는 서명부·점검표는 엑셀로 내려받습니다. 아래 숫자는 모두 예시예요.']],
+      note: { h: '통계로 무엇을 결정할까', li: ['시간대 분포를 보면 배식 인력을 언제 더 둘지 정할 수 있어요.', '학과별 이용이 낮은 곳에는 홍보를 더 할 수 있습니다.', '사업이 끝나면 성명·학번은 지우고(비식별화) 학과·학년 통계만 남겨요.'], q: '우리 학교라면 어떤 통계를 가장 먼저 보고 싶나요?' },
+      tick(t) {
+        const p = ease(prog(t, .4, 2.6));
+        setT($('k1'), num(1284 * p)); setT($('k2'), Math.round(15 * p) + '일');
+        setT($('k3'), (85.6 * p).toFixed(1)); setT($('k4'), (97.2 * p).toFixed(1) + '%');
+        drawBars($('c-day'), DAYS, 120, t, 2.4);
+        const d = ease(prog(t, 4, 6)) * 360, cut = d * .78;
+        $('c-donut').style.background = `conic-gradient(var(--blue) 0 ${cut}deg, var(--yolk) ${cut}deg ${d}deg, #eef1f6 ${d}deg 360deg)`;
+        $('c-dept').querySelectorAll('.hbar').forEach((row, i) => {
+          const q = ease(prog(t, 6 + i * .25, 7.2 + i * .25));
+          row.querySelector('i').style.width = (DEPTS[i][1] / 220 * 100 * q) + '%';
+          setT(row.querySelector('b'), String(Math.round(DEPTS[i][1] * q)));
+        });
+        drawBars($('c-hour'), HOURS, 320, t, 8.4);
+      } },
+    { id: 's-recap', name: '정리', dur: 13,
+      caps: [[0, '마지막으로, AI에게 일을 맡길 때 기억할 다섯 가지예요.'], [5.4, '같은 프롬프트라도 결과 코드는 매번 조금씩 달라요. 똑같은 결과가 필요하면 완성된 파일을 복사해 설정만 바꾸는 게 가장 빠릅니다.'], [8.6, '이제 구축 매뉴얼과 프롬프트 모음을 열고 직접 시작해 보세요.']],
+      note: { h: '마무리 질문', li: ['방법 A(파일 복사)와 방법 B(프롬프트로 새로 만들기) 중 무엇이 우리에게 맞는지 이야기해 봅니다.', '실습은 데모 모드(서버 없이 동작)에서 먼저 해 보면 부담이 적어요.'], q: '오늘 배운 방식으로 바꿔 보고 싶은 업무 하나를 적어 보세요.' } },
+  ];
+
+  /* ---------- 타임라인 ---------- */
+  let acc = 0; scenes.forEach(s => { s.start = acc; acc += s.dur; s.el = $(s.id); });
+  const TOTAL = acc;
+  let T = 0, playing = true, speed = 1, cur = -1, last = performance.now(), curCap = '';
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+  $('marks').innerHTML = scenes.slice(1).map(s => `<i style="left:${s.start / TOTAL * 100}%"></i>`).join('');
+  $('seek').setAttribute('aria-valuemax', String(Math.round(TOTAL)));
+  $('chapters').innerHTML = scenes.map((s, i) => `<li><button type="button" data-i="${i}"><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${s.name}</span><span class="d">${fmt(s.start)}</span></button></li>`).join('');
+  const chapBtns = [...document.querySelectorAll('#chapters button')];
+  chapBtns.forEach(b => b.addEventListener('click', () => { jump(scenes[+b.dataset.i].start + .001); }));
+
+  function centerOf(id) {
+    const el = $(id); if (!el) return null;
+    const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    return [(r.left - sr.left + r.width / 2) / S, (r.top - sr.top + r.height / 2) / S];
+  }
+  function drawCursor(s, t) {
+    if (!s.cursor || !s.cursor.length || t < s.cursor[0][0] - 1) { tog(cursor, 'on', false); return; }
+    const kf = s.cursor; let pos;
+    if (t <= kf[0][0]) { const p = centerOf(kf[0][1]); pos = [p[0] + 120 * (1 - prog(t, kf[0][0] - 1, kf[0][0])), p[1] + 60]; }
+    else {
+      let i = kf.length - 1; while (i > 0 && kf[i][0] > t) i--;
+      const a = centerOf(kf[i][1]);
+      if (i === kf.length - 1) pos = a;
+      else { const b = centerOf(kf[i + 1][1]); const st = Math.max(kf[i][0], kf[i + 1][0] - .8); const p = ease(prog(t, st, kf[i + 1][0])); pos = [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p]; }
+    }
+    tog(cursor, 'on', true);
+    cursor.style.transform = `translate(${pos[0] - 6}px, ${pos[1] - 4}px)`;
+    tog(cursor, 'press', (s.clicks || []).some(c => t >= c && t < c + .45));
+  }
+
+  function render() {
+    let i = scenes.findIndex(s => T < s.start + s.dur); if (i < 0) i = scenes.length - 1;
+    const s = scenes[i], t = T - s.start;
+    if (i !== cur) {
+      scenes.forEach((x, j) => tog(x.el, 'active', j === i));
+      chapBtns.forEach((b, j) => b.setAttribute('aria-current', j === i ? 'true' : 'false'));
+      const n = s.note;
+      $('note').innerHTML = `<h3>${n.h}</h3><ul>${n.li.map(x => `<li>${x}</li>`).join('')}</ul><div class="q"><b>함께 생각해 볼 질문</b>${n.q}</div>`;
+      $('capwho').textContent = String(i + 1).padStart(2, '0') + ' ' + s.name;
+      cur = i;
+    }
+    s.el.querySelectorAll('[data-at]').forEach(el => tog(el, 'on', t >= +el.dataset.at));
+    s.el.querySelectorAll('[data-hl]').forEach(el => { const [a, b] = el.dataset.hl.split('-').map(Number); tog(el, 'hl', t >= a && t < b); });
+    s.el.querySelectorAll('[data-done]').forEach(el => tog(el, 'done', t >= +el.dataset.done));
+    s.tick && s.tick(t);
+    drawCursor(s, t);
+    let cap = s.caps[0][1]; s.caps.forEach(c => { if (t >= c[0]) cap = c[1]; });
+    if (cap !== curCap) { $('cap').textContent = cap; curCap = cap; }
+    $('seekfill').style.width = (T / TOTAL * 100) + '%';
+    $('seek').setAttribute('aria-valuenow', String(Math.round(T)));
+    $('time').textContent = `${fmt(T)} / ${fmt(TOTAL)}`;
+  }
+  function loop(now) {
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { T += dt * speed; if (T >= TOTAL) { T = TOTAL - .001; setPlaying(false); } }
+    render();
+    requestAnimationFrame(loop);
+  }
+  function setPlaying(p) {
+    if (p && T >= TOTAL - .01) T = 0;
+    playing = p; $('play').textContent = p ? '⏸ 일시정지' : '▶ 재생';
+  }
+  function jump(t) { T = clamp(t, 0, TOTAL - .001); render(); }
+  const sceneIdx = () => scenes.findIndex(s => T < s.start + s.dur);
+
+  $('play').addEventListener('click', () => setPlaying(!playing));
+  $('prev').addEventListener('click', () => { const i = sceneIdx(); const s = scenes[i]; jump(T - s.start > 1.5 || i === 0 ? s.start : scenes[i - 1].start); });
+  $('next').addEventListener('click', () => { const i = sceneIdx(); if (i < scenes.length - 1) jump(scenes[i + 1].start); });
+  const seek = $('seek');
+  function seekTo(e) { const r = seek.getBoundingClientRect(); jump((e.clientX - r.left) / r.width * TOTAL); }
+  seek.addEventListener('pointerdown', e => { seekTo(e); seek.setPointerCapture(e.pointerId); seek.onpointermove = seekTo; });
+  seek.addEventListener('pointerup', () => { seek.onpointermove = null; });
+  seek.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { jump(T + 5); e.preventDefault(); } if (e.key === 'ArrowLeft') { jump(T - 5); e.preventDefault(); } });
+  document.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => {
+    speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  }));
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('button,#seek')) { if (e.key === ' ' && e.target.closest('button')) return; }
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight' && e.target !== seek) $('next').click();
+    else if (e.key === 'ArrowLeft' && e.target !== seek) $('prev').click();
+  });
+  $('fs').addEventListener('click', () => {
+    const el = viewport;
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (el.requestFullscreen) el.requestFullscreen().catch(() => { $('fs').textContent = '전체 화면 불가'; });
+      else $('fs').textContent = '전체 화면 불가';
+    } catch (_) { $('fs').textContent = '전체 화면 불가'; }
+  });
+
+  function fit() { const w = viewport.clientWidth, h = viewport.clientHeight; S = Math.min(w / 1280, h / 720); stage.style.transform = `translate(${(w - 1280 * S) / 2}px, ${(h - 720 * S) / 2}px) scale(${S})`; }
+  new ResizeObserver(fit).observe(viewport); fit();
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(false);
+  window.__seek = t => { setPlaying(false); jump(t); };
+  render();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
