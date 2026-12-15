@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>천원매점 한 줄 사연함 숏츠</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 레이아웃: 9:16 세로 무대(1080×1920 고정 좌표)를 화면 폭에 맞춰 축소해 보여 주고, 아래에 재생 조작과 사연 목록을 둔다.
+   무대 색은 포스터(복숭아빛 바탕, 분홍 편지봉투, 갈색 글씨)를 따르며 테마와 무관하게 고정한다. */
+:root{
+  --bg:#f6f1ee; --panel:#ffffff; --fg:#2b1d17; --muted:#7a655b; --line:#e6d9d2;
+  --accent:#d8574f; --accent-soft:#fde6e2; --accent-fg:#ffffff; --focus:#2c56c9;
+  --display:'Jua','Noto Sans KR',system-ui,sans-serif;
+  --body:'Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --mono:ui-monospace,Menlo,Consolas,monospace;
+  --peach:#fde8da; --peach2:#f9d3bf; --pink:#f2b4b8; --pink2:#f8c9cc; --pink3:#e99ca2;
+  --brown:#7a3f22; --brown2:#a2643f; --cream:#fffaf1; --coral:#ee6f6c; --yolk:#ffe08a; --wax:#c9545a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#17110f; --panel:#221a17; --fg:#f4e9e3; --muted:#b9a59b; --line:#3a2d28;
+    --accent:#ff8b83; --accent-soft:#3a2220; --accent-fg:#2a0f0d; --focus:#8fb0ff; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17110f; --panel:#221a17; --fg:#f4e9e3; --muted:#b9a59b; --line:#3a2d28;
+  --accent:#ff8b83; --accent-soft:#3a2220; --accent-fg:#2a0f0d; --focus:#8fb0ff; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+.page{max-width:980px;margin:0 auto;padding:24px 16px 64px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:760px){.page{grid-template-columns:minmax(0,1fr)}}
+.top{grid-column:1/-1}
+.top h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,5vw,38px);line-height:1.25;margin:0;text-wrap:balance}
+.top p{margin:6px 0 0;color:var(--muted);max-width:70ch}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.player{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}
+.viewport{position:relative;width:100%;aspect-ratio:9/16;overflow:hidden;background:var(--peach)}
+.stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;background:linear-gradient(180deg,#fdeee3 0%,#fbdcc9 100%);font-family:'Gowun Dodum','Noto Sans KR',sans-serif;color:var(--brown)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.cbtn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 11px;cursor:pointer;font-weight:700;font-size:14px;min-height:36px}
+.cbtn.main{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);min-width:88px}
+.cbtn:hover{border-color:var(--accent)}
+.seek{flex:1 1 100%;order:5;height:26px;position:relative;cursor:pointer;display:flex;align-items:center}
+.seek-track{position:relative;width:100%;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.seek-fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--accent)}
+.time{font-family:var(--mono);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.box h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0 0 8px}
+.chapters{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:430px;overflow-y:auto}
+.chapters button{width:100%;text-align:left;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;background:none;border:1px solid transparent;border-radius:8px;padding:5px 8px;cursor:pointer}
+.chapters button:hover{border-color:var(--line)}
+.chapters button[aria-current="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.chapters .n{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.chapters .t{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chapters .d{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.box p,.box li{font-size:15px;margin:6px 0}
+.box ul{margin:0;padding-left:20px}
+.hint{font-size:14px;color:var(--muted)}
+
+/* ---------- 무대 ---------- */
+.st-abs{position:absolute}
+.pill{position:absolute;top:84px;left:70px;font-family:'Jua',sans-serif;font-size:40px;line-height:1;padding:16px 30px;border-radius:99px;background:#fff7ec;border:4px solid #f4c9a8;color:var(--brown);box-shadow:0 6px 0 rgba(162,100,63,.15)}
+.pill b{font-weight:400;color:var(--coral)}
+.counter{position:absolute;top:92px;right:70px;font-family:'Jua',sans-serif;font-size:50px;line-height:1;color:var(--coral);font-variant-numeric:tabular-nums}
+.counter small{font-size:34px;color:var(--brown2)}
+.heart{position:absolute;left:0;top:0;fill:var(--pink3);will-change:transform}
+.env{position:absolute;left:90px;top:1280px;width:900px;height:540px}
+.env svg{position:absolute;left:0;top:0;width:900px;height:540px;overflow:visible}
+.flapwrap{position:absolute;left:0;top:0;width:900px;height:540px;transform-origin:50% 0}
+.paper{position:absolute;left:60px;top:0;width:960px;height:1230px;transform-origin:50% 0;background:var(--cream);border-radius:34px;box-shadow:0 22px 50px rgba(122,63,34,.22);border:5px dashed #f0c3a6;display:flex;flex-direction:column;padding:96px 78px 70px}
+.paper::before{content:"";position:absolute;left:50%;top:-30px;width:240px;height:64px;margin-left:-120px;background:rgba(255,224,138,.85);transform:rotate(-3deg);border-radius:6px}
+.p-label{font-family:'Jua',sans-serif;font-size:42px;color:var(--coral);display:flex;align-items:center;gap:16px;line-height:1}
+.p-label i{flex:1;height:0;border-top:4px dotted #f0c3a6}
+.p-q{font-family:'Jua',sans-serif;font-size:190px;line-height:.8;color:var(--pink);margin-top:34px;height:96px}
+.p-body{flex:1;display:flex;align-items:center;min-height:0}
+.p-text{font-family:'Jua','Gowun Dodum',sans-serif;font-size:48px;line-height:1.5;letter-spacing:-.01em;white-space:pre-wrap;word-break:keep-all;color:var(--brown);width:100%}
+.p-text .h{visibility:hidden}
+.p-text mark{background:linear-gradient(transparent 52%,var(--yolk) 52%);color:inherit;padding:0 2px}
+.p-text .ac{font-family:'Jua',sans-serif;color:var(--coral);font-size:1.22em}
+.p-sign{font-family:'Jua',sans-serif;font-size:40px;text-align:right;color:var(--brown2);height:56px}
+.bear{position:absolute;width:340px;height:340px;left:700px;top:1600px;transform-origin:50% 100%}
+.bar{position:absolute;left:70px;bottom:62px;display:flex;gap:10px}
+.bar i{width:18px;height:18px;border-radius:50%;background:#f1cdb7;display:block}
+.bar i.on{background:var(--coral)}
+.bar i.now{background:var(--coral);transform:scale(1.55)}
+.i-title{position:absolute;left:0;right:0;text-align:center;font-family:'Jua',sans-serif;line-height:1.08}
+.i-title .a{display:block;font-size:176px;color:var(--brown)}
+.i-title .b{display:block;font-size:176px;color:var(--coral)}
+.i-q{position:absolute;left:90px;right:90px;text-align:center;font-size:54px;line-height:1.5;color:var(--brown)}
+.i-pill{position:absolute;left:50%;top:1400px;font-family:'Jua',sans-serif;font-size:58px;color:#fff;background:var(--coral);border-radius:99px;padding:22px 52px;white-space:nowrap;box-shadow:0 8px 0 #c9504d}
+.o-msg{font-family:'Jua',sans-serif;font-size:82px;line-height:1.35;text-align:center;color:var(--brown)}
+.o-msg b{font-weight:400;color:var(--coral)}
+.o-sub{font-size:44px;text-align:center;line-height:1.55;color:var(--brown2)}
+.o-foot{position:absolute;left:0;right:0;text-align:center;font-size:32px;color:var(--brown2)}
+.o-logo{position:absolute;left:0;right:0;text-align:center;font-family:'Jua',sans-serif;font-size:64px;color:#c4454e;line-height:1.1}
+.o-logo small{display:block;font-family:'Noto Sans KR',sans-serif;font-weight:700;font-size:26px;letter-spacing:.14em}
+.bare{background:#000}
+.bare .page{display:block;padding:0;max-width:none}
+.bare .top,.bare .controls,.bare .side{display:none}
+.bare .player{border:0;border-radius:0;background:none;overflow:visible}
+.bare .viewport{width:1080px;height:1920px;aspect-ratio:auto;overflow:visible}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <h1>천원매점 한 줄 사연함, 선정 사연 15편 숏츠</h1>
+    <p>이벤트로 선정된 사연 15편을 편지봉투가 열리며 한 줄씩 나타나는 세로 영상(9:16)으로 만들었습니다. 성명·연락처는 넣지 않고 입학 연도(학번 앞 두 자리)만 표시합니다.</p>
+  </header>
+
+  <section class="player" aria-label="숏츠 재생기">
+    <div class="viewport" id="viewport">
+      <div class="stage" id="stage" aria-hidden="true">
+        <div id="hearts"></div>
+        <div class="pill" id="pill">천원매점 <b>한 줄 사연함</b></div>
+        <div class="counter" id="counter"></div>
+
+        <!-- 인트로 문구 -->
+        <div class="i-title" id="i-title" style="top:250px"><span class="a" id="i-a">천원매점</span><span class="b" id="i-b">한 줄 사연함</span></div>
+        <div class="i-q" id="i-q" style="top:840px">매일 들르는 천원매점,<br>여러분에게는 어떤 공간이었나요?</div>
+
+        <!-- 편지봉투 -->
+        <div class="paper" id="paper">
+          <div class="p-label" id="p-label"><span id="p-no"></span><i></i></div>
+                    <div class="p-body"><div class="p-text" id="p-text"></div></div>
+          <div class="p-sign" id="p-sign"></div>
+        </div>
+        <div class="env" id="env">
+          <svg viewBox="0 0 900 540" id="env-back" style="z-index:1"><rect x="0" y="0" width="900" height="540" rx="34" fill="#f2b4b8"/></svg>
+          <div class="flapwrap" id="flap" style="z-index:5">
+            <svg viewBox="0 0 900 540" id="flap-svg">
+              <polygon id="flap-poly" points="14,6 886,6 450,330" fill="#f6bfc3" stroke="#e99ca2" stroke-width="6" stroke-linejoin="round"/>
+              <g id="seal" transform="translate(450,330)">
+                <circle r="68" fill="#c9545a"/><circle r="54" fill="none" stroke="#e48388" stroke-width="5"/>
+                <g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M-30 -22 h12 l9 34 h36 l7 -25 h-48"/></g>
+                <circle cx="-5" cy="30" r="6" fill="#fff"/><circle cx="27" cy="30" r="6" fill="#fff"/>
+              </g>
+            </svg>
+          </div>
+          <svg viewBox="0 0 900 540" id="env-front" style="z-index:4">
+            <g stroke="#e99ca2" stroke-width="6" stroke-linejoin="round">
+              <polygon points="3,3 450,318 3,537" fill="#f8c9cc"/>
+              <polygon points="897,3 450,318 897,537" fill="#f8c9cc"/>
+              <polygon points="3,537 450,318 897,537" fill="#fbd6d8"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 마무리 -->
+        <div class="o-logo" id="o-logo" style="top:1400px">유한대학교<small>YUHAN UNIVERSITY</small></div>
+        <div class="o-foot" id="o-foot" style="top:1600px">경기 사회복지공동모금회 지원사업입니다.</div>
+
+        <svg class="bear" id="bear" viewBox="0 0 300 300" aria-hidden="true">
+          <circle cx="62" cy="62" r="42" fill="#d4955a"/><circle cx="62" cy="62" r="22" fill="#f0c093"/>
+          <circle cx="238" cy="62" r="42" fill="#d4955a"/><circle cx="238" cy="62" r="22" fill="#f0c093"/>
+          <circle cx="150" cy="160" r="122" fill="#e0a468"/>
+          <ellipse cx="150" cy="202" rx="58" ry="44" fill="#f6dcb4"/>
+          <ellipse cx="150" cy="184" rx="17" ry="12" fill="#7a3f22"/>
+          <path d="M150 196 v12 M150 208 q-14 15 -30 3 M150 208 q14 15 30 3" fill="none" stroke="#7a3f22" stroke-width="6" stroke-linecap="round"/>
+          <g id="bear-eyes" style="transform-origin:150px 150px"><circle cx="104" cy="150" r="10" fill="#4a2a16"/><circle cx="196" cy="150" r="10" fill="#4a2a16"/></g>
+          <circle cx="78" cy="196" r="22" fill="#f4a3a0" opacity=".6"/><circle cx="222" cy="196" r="22" fill="#f4a3a0" opacity=".6"/>
+        </svg>
+
+        <div class="bar" id="bar"></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="cbtn main" id="play" type="button">⏸ 일시정지</button>
+      <button class="cbtn" id="prev" type="button" aria-label="이전 장면">◀︎</button>
+      <button class="cbtn" id="next" type="button" aria-label="다음 장면">▶︎</button>
+      <span class="time" id="time">0:00 / 0:00</span>
+      <div class="seek" id="seek" role="slider" tabindex="0" aria-label="재생 위치" aria-valuemin="0"><div class="seek-track"><div class="seek-fill" id="seekfill"></div></div></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="box"><h2>장면 목록</h2><ol class="chapters" id="chapters"></ol></section>
+    <section class="box">
+      <h2>사용 안내</h2>
+      <ul>
+        <li>사연은 원문 문장을 그대로 쓰되, 긴 사연 4편은 핵심 문장만 골랐고 맞춤법 오타만 고쳤습니다.</li>
+        <li>사연 위의 노란 형광펜은 각 사연의 핵심 구절입니다.</li>
+        <li>MP4 파일은 이 화면을 1080×1920으로 한 프레임씩 캡처해 만들었습니다. 음악은 들어 있지 않습니다.</li>
+      </ul>
+      <p class="hint">단축키: Space 재생/정지, ← → 장면 이동</p>
+    </section>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const BARE = /[?&]bare\b/.test(location.search);
+  if (BARE) document.body.classList.add('bare');
+  const stage = $('stage'), viewport = $('viewport');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const prog = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+  const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const outBack = x => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  const outCubic = x => 1 - Math.pow(1 - x, 3);
+  const setT = (el, s) => { if (el._s !== s) { el.textContent = s; el._s = s; } };
+  const setH = (el, s) => { if (el._h !== s) { el.innerHTML = s; el._h = s; } };
+
+  /* ---------- 사연 데이터 (성명·연락처는 넣지 않음) ----------
+     [[핵심 구절]] = 형광펜, <<글자>> = 삼행시 첫 글자 */
+  const SHOW_YEAR = true;
+  const STORIES = [
+    { y: '25', text: '천원매점은 가성비가 최고여서, 수업 나오는 날에는 필수로 갈 정도로 매일 갔습니다. 그런데 하필 [[전여친]]이 항상 저랑 겹치는 타이밍에 와서 솔직히 눈치가 보였어요. 치킨이 워낙 빨리 사라지니 피할 수도 없고, 그래서 항상 시선을 마주치지 않으려고 노력 많이 했었어요.' },
+    { y: '24', text: '이번 학기 첫 자취를 시작하면서 지출이 늘어 끼니를 굶어야 하나 고민이 많았는데, 천원매점 덕분에 [[끼니 걱정도 줄고]] 생필품도 살 수 있어서 생활비를 많이 아낄 수 있었습니다! 지방에서 올라와 돈 걱정이 많았는데 풍족한 한 학기를 보낼 수 있었어요.' },
+    { y: '24', text: '제 친구는 겉보기엔 냉철하고 늘 무표정인 스타일인데, 천원매점 줄을 설 때마다 순수한 눈웃음이 활짝 드러나요! 고물가 시대에 끼니를 부담 없이 해결하고, [[모아이 석상 같은 친구]]의 반전 매력도 보네요. 항상 감사한 마음입니다.' },
+    { y: '26', text: '학교에 다니며 하루 식비를 4,000원으로 제한하고 있었는데, 오후에도 학교에 있게 돼서 식사가 어려웠다. 천원매점을 통해 [[하루 식비 천원으로 점심, 저녁을 해결]]할 수 있어서 좋았다.' },
+    { y: '26', text: '어릴 적엔 학교 앞 문방구에서 천 원짜리 하나로도 [[부자가 된 기분]]을 느낄 수 있었는데, 스무 살이 되어서 그 기분을 다시 느끼게 해주는 곳이 우리 학교 안에 있어 좋았습니다.' },
+    { y: '25', text: '천원매점에서 구매한 물건들을 집에 가져왔더니 가족들도 이 모든 게 [[단돈 천 원]]이라는 사실에 놀라더라고요' },
+    { y: '24', text: '<<천>> 원의 행복이란 바로 이런 것\n<<원>> 하던 물건이 가득하고\n<<매>> 일 들리고 싶은 천원매점\n<<점>> 수로 따지면 백 점 만점에 천 점\n\n강의 끝나자마자 집으로 달려가기 급급해서 동기들과 접점이 없었는데, 이제는 [[치킨 먹으려고 복도를 함께 달려가는 사이]]가 되었어요.', fs: 54 },
+    { y: '26', text: '요즘 천 원으로 할 수 있는 일이 점점 줄어들고 있지만, 우리 학교에서는 천 원으로 배고픔을 달래고 친구와 웃음을 나누며 하루의 행복까지 챙길 수 있습니다. 천원매점은 가격은 천 원이지만 [[그 이상의 가치]]를 선물해 주는 공간입니다.' },
+    { y: '24', text: '방문 후 집에 돌아와 부모님께 방문일마다 다른 구매 품목들을 자랑하면서, 유치원 때 [[시장놀이]]에서 사 온 것들을 자랑했던 기억이 떠올라요 ;-)' },
+    { y: '25', text: '저에게 천원매점은 힘든 학교생활 속 작은 행복이자 든든한 지원이었습니다. 단순히 물건을 싸게 살 수 있는 곳을 넘어 [[학생들의 일상을 진심으로 응원해 주는 공간]]이라 오래도록 남았으면 좋겠습니다!! 꾸러미로 바뀐 뒤에도 마트 장 보듯 고민하는 재미가 있었어요.' },
+    { y: '26', text: '처음에 오픈하자마자 줄 서서 샀는데 이게 천원이라고 하면서 친구와 또 와야겠다고 생각했어요. 수업이 빌 때마다 늘 사 왔고, 마지막 날에도 무료 이벤트랑 김밥+유부를 사서 먹었는데 너무 가성비가 좋았습니다. [[내년에도 잘 이용할 것 같아요!]]' },
+    { y: '24', text: "편의점 갈 때마다 '어? 이거 우리 학교 천원매점에서는 천 원인데!' 하고 [[자동 계산기 두드리게 되는 부작용]]이 생겼어요 ㅋㅋㅋㅋㅋ" },
+    { y: '26', text: '친구와 수업 끝나자마자 달려가서 정신없이 담은 상품들을 [[일주일이 넘게 지난 지금도]] 다 먹질 못해서 다시 가기를 망설이고 있어요 ㅋㅋㅋ' },
+    { y: '24', text: '천원매점 덕분에 수업 종 치자마자 달려가는 고등학교 시절의 [[설렘]]을 느낄 수 있어요!' },
+    { y: '23', text: '처음엔 감이 안 왔지만 편의점에 갈 때마다 가격을 보고 놀라게 됩니다. [[천원매점의 효과]]를 제대로 누리고 있네요. 졸업하면 이런 혜택을 더 누릴 수 없어서 아쉬운 마음입니다. 재학생분들 열심히 이용하세요!' },
+  ];
+  const N = STORIES.length;
+  function parse(src) {
+    const segs = []; const re = /\[\[(.+?)\]\]|<<(.+?)>>/g; let i = 0, m;
+    while ((m = re.exec(src))) { if (m.index > i) segs.push({ t: src.slice(i, m.index), k: '' }); segs.push(m[1] ? { t: m[1], k: 'hl' } : { t: m[2], k: 'ac' }); i = re.lastIndex; }
+    if (i < src.length) segs.push({ t: src.slice(i), k: '' });
+    return segs;
+  }
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const wrap = (seg, txt) => !txt ? '' : seg.k === 'hl' ? `<mark>${esc(txt)}</mark>` : seg.k === 'ac' ? `<span class="ac">${esc(txt)}</span>` : esc(txt);
+  function renderTyped(segs, n) {
+    let shown = '', rest = '', left = n;
+    segs.forEach(s => { const a = Math.min(left, s.t.length); left -= a; shown += wrap(s, s.t.slice(0, a)); rest += wrap(s, s.t.slice(a)); });
+    return shown + `<span class="h">${rest}</span>`;
+  }
+  const plainLen = segs => segs.reduce((a, s) => a + s.t.length, 0);
+  STORIES.forEach(s => { s.segs = parse(s.text); s.len = plainLen(s.segs); });
+  const CPS = 22, T_TYPE = 2.8, HOLD = 2.6;
+  STORIES.forEach(s => { s.dur = Math.max(7.5, T_TYPE + s.len / CPS + HOLD); s.fs = s.fs || (s.len <= 60 ? 70 : s.len <= 100 ? 62 : s.len <= 140 ? 55 : 50); });
+
+  const scenes = [{ kind: 'intro', name: '인트로', dur: 8.5 }]
+    .concat(STORIES.map((s, i) => ({ kind: 'story', i, name: '사연 ' + String(i + 1).padStart(2, '0'), dur: s.dur, preview: s.text.replace(/\[\[|\]\]|<<|>>/g, '').replace(/\n/g, ' ').slice(0, 22) })))
+    .concat([{ kind: 'outro', name: '마무리', dur: 9 }]);
+  let acc = 0; scenes.forEach(s => { s.start = acc; acc += s.dur; });
+  const TOTAL = acc;
+
+  /* ---------- 장식: 하트, 진행 점 ---------- */
+  const HEART_D = 'M12 21s-7-4.6-9.3-9.1C1 8.5 3 5 6.3 5c2 0 3.7 1.2 4.7 2.8C12 6.2 13.7 5 15.7 5 19 5 21 8.5 19.3 11.9 17 16.4 12 21 12 21z';
+  const hearts = [];
+  for (let i = 0; i < 16; i++) {
+    const sz = 36 + (i * 37) % 46;
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', sz); s.setAttribute('height', sz); s.setAttribute('class', 'heart');
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', HEART_D); s.appendChild(p);
+    $('hearts').appendChild(s); hearts.push({ el: s, x: (i * 173) % 1000 + 20, sp: 22 + (i * 11) % 26, ph: i * 1.7, sz });
+  }
+  $('bar').innerHTML = STORIES.map(() => '<i></i>').join('');
+  const dots = [...$('bar').children];
+
+  /* ---------- 장면별 그리기 ---------- */
+  const el = { pill: $('pill'), counter: $('counter'), env: $('env'), flap: $('flap'), seal: $('seal'), paper: $('paper'), bear: $('bear'), eyes: $('bear-eyes'), bar: $('bar'),
+    it: $('i-title'), ia: $('i-a'), ib: $('i-b'), iq: $('i-q'), logo: $('o-logo'), foot: $('o-foot') };
+  let ipill = null;
+  function hideAll() {
+    ['paper', 'env', 'it', 'iq', 'logo', 'foot'].forEach(k => { el[k].style.opacity = 0; });
+    if (ipill) ipill.style.opacity = 0;
+  }
+  function bear(T, x, y, sc, op) {
+    const b = Math.sin(T * 3) * 6;
+    el.bear.style.transform = `translate(${x}px,${y + b}px) scale(${sc})`; el.bear.style.opacity = op; el.bear.style.left = '0px'; el.bear.style.top = '0px';
+    const blink = (T % 3.4) > 3.25 ? .1 : 1; el.eyes.style.transform = `scaleY(${blink})`;
+  }
+  function envDraw(t, d, y0) {
+    const tin = outBack(prog(t, 0, .9)), drop = ease(prog(t, 1.9, 2.7));
+    const fo = ease(prog(t, .8, 1.35));
+    const sy = 1 - 2 * fo;
+    el.env.style.opacity = 1 - prog(t, 2.3, 2.7);
+    el.env.style.transform = `translateY(${y0 + (1 - tin) * 760 + drop * 700}px)`;
+    el.flap.style.transform = `scaleY(${sy})`;
+    el.flap.style.zIndex = sy < 0 ? 2 : 5;
+    $('flap-poly').setAttribute('fill', sy < 0 ? '#e9a0a6' : '#f6bfc3');
+    el.seal.style.opacity = 1 - prog(t, .65, .95);
+  }
+  function drawIntro(t, T) {
+    hideAll();
+    el.pill.style.opacity = 0; el.counter.style.opacity = 0; el.bar.style.opacity = 0;
+    const tin = outBack(prog(t, 0, 1));
+    el.env.style.opacity = 1;
+    el.env.style.transform = `translateY(${-520 + (1 - tin) * 900}px)`;
+    el.flap.style.transform = 'scaleY(1)'; el.flap.style.zIndex = 5; $('flap-poly').setAttribute('fill', '#f6bfc3');
+    const wob = t > 1.2 && t < 2.2 ? Math.sin((t - 1.2) * 28) * 4 : 0;
+    el.seal.style.opacity = 1; el.seal.setAttribute('transform', `translate(450,330) rotate(${wob}) scale(${1 + .08 * Math.max(0, Math.sin(prog(t, 1.2, 2.2) * Math.PI))})`);
+    // 제목
+    el.it.style.opacity = prog(t, 1.2, 1.7);
+    el.ia.style.transform = `translateY(${(1 - outCubic(prog(t, 1.2, 1.9))) * 60}px)`;
+    el.ib.style.transform = `translateY(${(1 - outCubic(prog(t, 1.6, 2.3))) * 60}px)`; el.ib.style.opacity = prog(t, 1.6, 2.1);
+    // 질문
+    el.iq.style.opacity = prog(t, 3, 3.6) * (1 - prog(t, 8, 8.5));
+    el.iq.style.transform = `translateY(${(1 - outCubic(prog(t, 3, 3.8))) * 40}px)`;
+    // 15편 알림
+    if (!ipill) { ipill = document.createElement('div'); ipill.className = 'i-pill'; ipill.textContent = '선정된 사연 15편을 소개합니다'; stage.appendChild(ipill); }
+    const ip = outBack(prog(t, 5.2, 6.0));
+    ipill.style.opacity = prog(t, 5.2, 5.5) * (1 - prog(t, 8, 8.5)); ipill.style.transform = `translate(-50%,0) scale(${ip})`;
+    const out = ease(prog(t, 8, 8.5)); el.it.style.opacity = prog(t, 1.2, 1.7) * (1 - out);
+    bear(T, 370, 1560, 1.0, prog(t, .6, 1.2));
+  }
+  function drawStory(t, T, sc) {
+    const S = STORIES[sc.i], d = sc.dur;
+    ['it', 'iq', 'logo', 'foot'].forEach(k => { el[k].style.opacity = 0; }); if (ipill) ipill.style.opacity = 0;
+    el.pill.style.opacity = 1; el.counter.style.opacity = 1; el.bar.style.opacity = 1;
+    setH(el.counter, `${String(sc.i + 1).padStart(2, '0')}<small> / ${N}</small>`);
+    dots.forEach((x, j) => { x.className = j < sc.i ? 'on' : j === sc.i ? 'now' : ''; });
+    el.seal.setAttribute('transform', 'translate(450,330)');
+    envDraw(t, d, 0);
+    const pr = ease(prog(t, 1.3, 2.5)), ex = ease(prog(t, d - .5, d));
+    el.paper.style.opacity = prog(t, 1.25, 1.45) * (1 - ex);
+    el.paper.style.transform = `translateY(${1400 + (330 - 1400) * pr - 90 * ex}px) scale(${.86 + .14 * pr})`;
+    setText(S, sc, t);
+    bear(T, 700, 1600, 1.0, 1);
+  }
+  function setText(S, sc, t) {
+    setT($('p-no'), '사연 ' + String(sc.i + 1).padStart(2, '0'));
+    $('p-label').style.display = '';
+    const tx = $('p-text'); tx.style.fontSize = S.fs + 'px'; tx.style.textAlign = 'left';
+    const n = Math.floor(clamp((t - T_TYPE) * CPS, 0, S.len));
+    setH(tx, renderTyped(S.segs, n));
+    setT($('p-sign'), SHOW_YEAR ? '- ' + S.y + '학번 재학생 -' : '');
+    $('p-sign').style.opacity = prog(t, T_TYPE + S.len / CPS, T_TYPE + S.len / CPS + .5);
+  }
+  const OUT_SEGS = null;
+  function drawOutro(t, T) {
+    ['it', 'iq'].forEach(k => { el[k].style.opacity = 0; }); if (ipill) ipill.style.opacity = 0;
+    el.pill.style.opacity = 1; el.counter.style.opacity = 0; el.bar.style.opacity = 0; el.env.style.opacity = 0;
+    const pr = ease(prog(t, .2, 1.3)), ex = ease(prog(t, 8.4, 9));
+    el.paper.style.opacity = prog(t, .2, .6) * (1 - ex * 0);
+    el.paper.style.transform = `translateY(${330 + (1 - pr) * 900}px) scale(${.9 + .1 * pr}) `;
+    el.paper.style.height = '960px';
+    $('p-label').style.display = 'none';
+    const tx = $('p-text'); tx.style.fontSize = '82px'; tx.style.textAlign = 'center';
+    setH(tx, '<span class="o-msg">여러분의 <b>한 줄</b>이,<br>천원매점의<br><b>작은 이야기</b>가<br>됩니다.</span>');
+    setT($('p-sign'), '함께해 주셔서 감사합니다'); $('p-sign').style.opacity = prog(t, 3, 3.8);
+    el.logo.style.opacity = prog(t, 3.8, 4.5); el.foot.style.opacity = prog(t, 4.2, 5);
+    el.logo.style.top = '1330px'; el.foot.style.top = '1510px';
+    bear(T, 404, 1650, .8, prog(t, .8, 1.5));
+  }
+
+  function drawHearts(T) {
+    hearts.forEach(h => {
+      const y = 2000 - ((T * h.sp + h.ph * 260) % 2200), x = h.x + Math.sin(T * .8 + h.ph) * 36;
+      h.el.style.transform = `translate(${x}px,${y}px) rotate(${Math.sin(T + h.ph) * 14}deg)`; h.el.style.opacity = .28;
+    });
+  }
+
+  /* ---------- 타임라인 ---------- */
+  let T = 0, playing = true, speed = 1, cur = -1, last = performance.now();
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  $('chapters').innerHTML = scenes.map((s, i) => `<li><button type="button" data-i="${i}"><span class="n">${s.kind === 'story' ? String(s.i + 1).padStart(2, '0') : '–'}</span><span class="t">${s.kind === 'story' ? s.preview + '…' : s.name}</span><span class="d">${fmt(s.start)}</span></button></li>`).join('');
+  const chapBtns = [...document.querySelectorAll('#chapters button')];
+  chapBtns.forEach(b => b.addEventListener('click', () => jump(scenes[+b.dataset.i].start + .001)));
+  $('seek').setAttribute('aria-valuemax', String(Math.round(TOTAL)));
+
+  function render() {
+    let i = scenes.findIndex(s => T < s.start + s.dur); if (i < 0) i = scenes.length - 1;
+    const sc = scenes[i], t = T - sc.start;
+    if (i !== cur) { chapBtns.forEach((b, j) => b.setAttribute('aria-current', j === i ? 'true' : 'false')); cur = i; el.paper.style.height = '1230px'; }
+    drawHearts(T);
+    if (sc.kind === 'intro') drawIntro(t, T); else if (sc.kind === 'story') drawStory(t, T, sc); else drawOutro(t, T);
+    if (!BARE) {
+      $('seekfill').style.width = (T / TOTAL * 100) + '%'; $('seek').setAttribute('aria-valuenow', String(Math.round(T)));
+      $('time').textContent = `${fmt(T)} / ${fmt(TOTAL)}`;
+    }
+  }
+  function loop(now) {
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (playing) { T += dt * speed; if (T >= TOTAL) { T = TOTAL - .001; setPlaying(false); } }
+    render(); requestAnimationFrame(loop);
+  }
+  function setPlaying(p) { if (p && T >= TOTAL - .01) T = 0; playing = p; $('play').textContent = p ? '⏸ 일시정지' : '▶ 재생'; }
+  function jump(t) { T = clamp(t, 0, TOTAL - .001); render(); }
+  const sceneIdx = () => scenes.findIndex(s => T < s.start + s.dur);
+  $('play').addEventListener('click', () => setPlaying(!playing));
+  $('prev').addEventListener('click', () => { const i = sceneIdx(), s = scenes[i]; jump(T - s.start > 1.5 || i === 0 ? s.start : scenes[i - 1].start); });
+  $('next').addEventListener('click', () => { const i = sceneIdx(); if (i < scenes.length - 1) jump(scenes[i + 1].start); });
+  const seek = $('seek');
+  function seekTo(e) { const r = seek.getBoundingClientRect(); jump((e.clientX - r.left) / r.width * TOTAL); }
+  seek.addEventListener('pointerdown', e => { seekTo(e); seek.setPointerCapture(e.pointerId); seek.onpointermove = seekTo; });
+  seek.addEventListener('pointerup', () => { seek.onpointermove = null; });
+  seek.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { jump(T + 5); e.preventDefault(); } if (e.key === 'ArrowLeft') { jump(T - 5); e.preventDefault(); } });
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('button') && e.key === ' ') return;
+    if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.key === 'ArrowRight' && e.target !== seek) $('next').click();
+    else if (e.key === 'ArrowLeft' && e.target !== seek) $('prev').click();
+  });
+  function fit() {
+    if (BARE) { stage.style.transform = 'none'; return; }
+    const w = viewport.clientWidth; const S = w / 1080; stage.style.transform = `scale(${S})`;
+  }
+  new ResizeObserver(fit).observe(viewport); fit();
+  window.__total = TOTAL;
+  window.__seek = t => { setPlaying(false); jump(t); };
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || BARE) setPlaying(false);
+  render();
+  if (!BARE) requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
